@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widgetCompactRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_card"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="8dp">
+
+    <LinearLayout
+        android:id="@+id/btnCompactCircle"
+        android:layout_width="74dp"
+        android:layout_height="74dp"
+        android:background="@drawable/bg_widget_sos_circle"
+        android:gravity="center"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvCompactMainTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="SOS"
+            android:textColor="#FFFFFF"
+            android:textSize="21sp"
+            android:textStyle="bold"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/tvCompactSub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Darurat"
+            android:textColor="#EBFFFFFF"
+            android:textSize="9.5sp"
+            android:includeFontPadding="false" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvCompactFooter"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:text="SIWARNA"
+        android:textColor="@color/widget_brand_title"
+        android:textSize="10.5sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+</LinearLayout>

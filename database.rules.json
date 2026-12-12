@@ -1,0 +1,16 @@
+{
+  "rules": {
+    "emergencies": {
+      ".read": true,
+      ".write": true,
+      ".indexOn": ["status", "createdAt", "rt", "rw", "userId"],
+      "$emergency_id": {
+        ".validate": "newData.hasChildren(['userId', 'userName', 'category', 'status', 'latitude', 'longitude'])"
+      }
+    },
+    "users": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

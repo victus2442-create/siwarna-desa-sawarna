@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">SIWARNA</string>
+    <string name="panic_text">SOS</string>
+    <string name="cancel_text">Batalkan</string>
+    <string name="status_ready">Siaga Aktif</string>
+    <string name="status_triggered">Peringatan Darurat Aktif</string>
+    <string name="emergency_msg">Mohon bantuan segera.</string>
+    <string name="widget_panel_label">SIWARNA • Panel Kategori &amp; SOS</string>
+    <string name="widget_panel_desc">Pilih 5 kategori darurat dan kirim sinyal SOS 2-ketuk cepat langsung di widget beranda tanpa dialog tambahan.</string>
+    <string name="widget_compact_label">SIWARNA • Tombol SOS Bulat</string>
+    <string name="widget_compact_desc">Tombol bulat SOS ringkas 2x2 dengan konfirmasi 2-ketuk cepat langsung dari layar utama.</string>
+</resources>

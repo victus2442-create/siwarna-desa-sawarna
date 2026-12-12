@@ -1,0 +1,17 @@
+{
+  "name": "SIWARNA — Siaga Warga Desa Sawarna",
+  "short_name": "SIWARNA",
+  "description": "Portal resmi unduhan APK dan panduan penggunaan sistem peringatan darurat warga Desa Sawarna.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0b0f19",
+  "theme_color": "#dc2626",
+  "icons": [
+    {
+      "src": "/assets/logo-siwarna.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

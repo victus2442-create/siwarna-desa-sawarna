@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/menu_sync_timeline"
+        android:title="Segarkan Linimasa"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_test_cloud"
+        android:title="Uji Koneksi Server"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_setup_profil"
+        android:title="Ubah Profil &amp; RT/RW"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/menu_about"
+        android:title="Tentang Aplikasi"
+        app:showAsAction="never" />
+</menu>

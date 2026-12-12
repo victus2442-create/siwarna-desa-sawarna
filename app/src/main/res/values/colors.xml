@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Warna Darurat & Status (Mode Terang - kontras tinggi) -->
+    <color name="panic_red">#DC2626</color>
+    <color name="panic_red_dark">#991B1B</color>
+    <color name="panic_glow">#FECACA</color>
+
+    <!-- Permukaan Fallback Mode Terang (API < 31 / tanpa Dynamic Color) -->
+    <color name="midnight_dark">#F8FAFC</color>
+    <color name="midnight_blue">#E2E8F0</color>
+    <color name="card_bg">#FFFFFF</color>
+
+    <!-- Teks & Garis Fallback Mode Terang -->
+    <color name="text_primary">#0F172A</color>
+    <color name="text_secondary">#475569</color>
+    <color name="glass_white">#CBD5E1</color>
+    <color name="glass_border">#CBD5E1</color>
+
+    <!-- Aksen Status Adaptif (Mode Terang) -->
+    <color name="accent_blue">#2563EB</color>
+    <color name="accent_green">#047857</color>
+    <color name="accent_blue_light">#DBEAFE</color>
+
+    <!-- Aksen Semantik Kategori Kejadian (Mode Terang) -->
+    <color name="cat_general">#DC2626</color>
+    <color name="cat_security">#2563EB</color>
+    <color name="cat_medical">#059669</color>
+    <color name="cat_fire">#EA580C</color>
+    <color name="cat_disaster">#0284C7</color>
+
+    <!-- Warna Widget Layar Utama (Mode Terang - Fallback API < 31) -->
+    <color name="widget_bg">#FFFFFF</color>
+    <color name="widget_stroke">#CBD5E1</color>
+    <color name="widget_tile_bg">#F1F5F9</color>
+    <color name="widget_brand_title">#0F172A</color>
+    <color name="widget_text_primary">#0F172A</color>
+    <color name="widget_text_secondary">#475569</color>
+    <color name="widget_badge_ready_bg">#DCFCE7</color>
+    <color name="widget_badge_ready_text">#047857</color>
+    <color name="widget_badge_active_bg">#FEE2E2</color>
+    <color name="widget_badge_active_text">#B91C1C</color>
+
+    <!-- Material 3 Light Palette Fallback (API < 31) -->
+    <color name="m3_primary">#B91C1C</color>
+    <color name="m3_primary_container">#FEE2E2</color>
+    <color name="m3_on_primary">#FFFFFF</color>
+    <color name="m3_on_primary_container">#450A0A</color>
+    <color name="m3_secondary_container">#E2E8F0</color>
+    <color name="m3_on_secondary_container">#1E293B</color>
+    <color name="m3_surface">#F8FAFC</color>
+    <color name="m3_on_surface">#0F172A</color>
+    <color name="m3_surface_variant">#E2E8F0</color>
+    <color name="m3_on_surface_variant">#475569</color>
+    <color name="m3_outline">#64748B</color>
+    <color name="m3_outline_variant">#CBD5E1</color>
+</resources>

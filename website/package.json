@@ -1,0 +1,7 @@
+{
+  "name": "siwarna-desa-sawarna-web",
+  "version": "1.9.6",
+  "private": true,
+  "description": "Portal resmi penginstalan dan panduan penggunaan SIWARNA (Siaga Warga Desa Sawarna) siap deploy ke Vercel.",
+  "license": "GPL-3.0-only"
+}

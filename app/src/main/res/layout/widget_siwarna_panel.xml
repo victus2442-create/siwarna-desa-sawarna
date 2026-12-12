@@ -1,0 +1,338 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/widgetRootPanel"
+    tools:ignore="UseAppTint"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_widget_card"
+    android:orientation="vertical"
+    android:paddingStart="10dp"
+    android:paddingEnd="10dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <!-- Baris 1: Header Identitas & Status (Klik untuk buka aplikasi) -->
+    <LinearLayout
+        android:id="@+id/widgetHeaderOpenApp"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ic_siwarna_logo"
+            android:contentDescription="Logo SIWARNA" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="7dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SIWARNA"
+                android:textColor="@color/widget_brand_title"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/tvWidgetProfileSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Desa Sawarna • Siaga Cepat"
+                android:textColor="@color/widget_text_secondary"
+                android:textSize="9.5sp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:ellipsize="end" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvWidgetStatusBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_widget_badge_ready"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="3dp"
+            android:paddingBottom="3dp"
+            android:text="SIAGA"
+            android:textColor="@color/widget_badge_ready_text"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Baris 2: Pilihan 5 Kategori Langsung di Widget (Klik 1x ganti kategori) -->
+    <LinearLayout
+        android:id="@+id/widgetCategoryRow"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:layout_marginTop="6dp"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <!-- 1. Umum -->
+        <LinearLayout
+            android:id="@+id/btnWidgetCatGeneral"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="@drawable/bg_widget_cat_sel_general"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
+            <ImageView
+                android:id="@+id/ivWCatGeneral"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_warning"
+                android:tint="#FFFFFF"
+                android:contentDescription="Umum" />
+
+            <TextView
+                android:id="@+id/tvWCatGeneral"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Umum"
+                android:textColor="#FFFFFF"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- 2. Keamanan -->
+        <LinearLayout
+            android:id="@+id/btnWidgetCatSecurity"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_widget_cat_tile"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
+            <ImageView
+                android:id="@+id/ivWCatSecurity"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_shield"
+                android:tint="@color/cat_security"
+                android:contentDescription="Keamanan" />
+
+            <TextView
+                android:id="@+id/tvWCatSecurity"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Keamanan"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- 3. Medis -->
+        <LinearLayout
+            android:id="@+id/btnWidgetCatMedical"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_widget_cat_tile"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
+            <ImageView
+                android:id="@+id/ivWCatMedical"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_medical"
+                android:tint="@color/cat_medical"
+                android:contentDescription="Medis" />
+
+            <TextView
+                android:id="@+id/tvWCatMedical"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Medis"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- 4. Kebakaran -->
+        <LinearLayout
+            android:id="@+id/btnWidgetCatFire"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_widget_cat_tile"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
+            <ImageView
+                android:id="@+id/ivWCatFire"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_fire"
+                android:tint="@color/cat_fire"
+                android:contentDescription="Kebakaran" />
+
+            <TextView
+                android:id="@+id/tvWCatFire"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Kebakaran"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+
+        <!-- 5. Bencana -->
+        <LinearLayout
+            android:id="@+id/btnWidgetCatDisaster"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:layout_marginStart="4dp"
+            android:background="@drawable/bg_widget_cat_tile"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="2dp"
+            android:paddingEnd="2dp">
+
+            <ImageView
+                android:id="@+id/ivWCatDisaster"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_flood"
+                android:tint="@color/cat_disaster"
+                android:contentDescription="Bencana" />
+
+            <TextView
+                android:id="@+id/tvWCatDisaster"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Bencana"
+                android:textColor="@color/widget_text_primary"
+                android:textSize="8.5sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Baris 3A (Mode Siaga Normal): Tombol SOS Langsung Klik 1x (Tanpa Hold di Widget) -->
+    <LinearLayout
+        android:id="@+id/widgetLayoutIdle"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="6dp"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/btnWidgetSosMain"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_widget_sos_btn"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp">
+
+            <TextView
+                android:id="@+id/tvWidgetSosMainTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="KLIK SOS • DARURAT UMUM"
+                android:textColor="#FFFFFF"
+                android:textSize="14.5sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.02"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+
+            <TextView
+                android:id="@+id/tvWidgetSosMainSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Khusus widget cukup klik 1x (jangan di-hold)"
+                android:textColor="#EBFFFFFF"
+                android:textSize="9.5sp"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Baris 3B (Mode Darurat Sedang Aktif): Tombol Penuh Matikan Sirine -->
+    <LinearLayout
+        android:id="@+id/widgetLayoutActive"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:layout_marginTop="8dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/btnWidgetStopSafe"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_widget_safe_btn"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:padding="8dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="SAYA SUDAH AMAN"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Klik 1x untuk matikan sirine &amp; selesai"
+                android:textColor="#EBFFFFFF"
+                android:textSize="10.5sp"
+                android:includeFontPadding="false"
+                android:maxLines="1" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

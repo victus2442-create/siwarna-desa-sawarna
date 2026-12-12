@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#dc2626" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0f19" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Portal resmi penginstalan dan simulasi langsung aplikasi SIWARNA (Siaga Warga Desa Sawarna) untuk warga Desa Sawarna.">
+  <title>SIWARNA — Portal Unduhan &amp; Simulasi Aplikasi Siaga Warga Desa Sawarna</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-siwarna.svg">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#konten-utama">Lewati ke konten utama</a>
+
+  <!-- Navigasi Atas Ringkas -->
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="#beranda" aria-label="Beranda SIWARNA Desa Sawarna">
+        <span class="brand-logo-wrap">
+          <img src="/assets/logo-siwarna.svg" alt="Logo SIWARNA" width="36" height="36">
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">SIWARNA</span>
+          <span class="brand-subtitle">Siaga Warga Desa Sawarna</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#simulasi-hp">Simulasi Aplikasi</a>
+        <a href="#cara-instal">Cara Instal</a>
+        <a href="#privasi">Privasi</a>
+        <a href="#tanya-jawab">Tanya Jawab</a>
+        <a href="https://github.com/victus2442-create/siwarna-desa-sawarna" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="btnThemeMode" class="btn-theme-cycle" aria-label="Ubah tema tampilan">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <span id="tvThemeModeLabel">Tema: Sistem</span>
+        </button>
+
+        <a class="btn-nav-download" href="/SIWARNA.apk" download="SIWARNA-v1.9.7-Resmi.apk">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Unduh APK</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="konten-utama">
+    <!-- SECTION 1: UNDUH RESMI + SIMULASI APLIKASI NYATA & INFO FITUR KLIK -->
+    <section id="beranda" class="hero-section">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <div class="release-pill">
+            <span class="release-dot" aria-hidden="true"></span>
+            <span>Rilis Resmi • v1.9.7 (Build 48) • Desa Sawarna</span>
+          </div>
+
+          <h1 class="hero-title">
+            Aplikasi Tombol Darurat <span class="hero-title-accent">Siaga Warga</span> Desa Sawarna
+          </h1>
+
+          <p class="hero-lead">
+            Unduh aplikasi resmi SIWARNA untuk Android, atau coba simulasinya terlebih dahulu untuk melihat cara kerja tiap tombol sebelum menginstal.
+          </p>
+
+          <div class="hero-cta-row">
+            <a class="btn-primary-download" href="/SIWARNA.apk" download="SIWARNA-v1.9.7-Resmi.apk">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Unduh SIWARNA APK (6,2 MB)</span>
+            </a>
+
+            <button type="button" id="btnOpenMobileSim" class="btn-secondary-sim">
+              <span class="sim-btn-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="2" width="12" height="20" rx="2"></rect>
+                  <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+              </span>
+              <span class="sim-btn-copy">
+                <span class="sim-btn-title">Coba Simulasi Aplikasi</span>
+                <span class="sim-btn-sub">Tampilan layar penuh sebelum instal</span>
+              </span>
+              <span class="sim-btn-pill" aria-hidden="true">Buka</span>
+            </button>
+
+            <a class="btn-secondary-guide" href="#cara-instal">
+              <span>Lihat Cara Instal di HP</span>
+            </a>
+          </div>
+
+          <ul class="hero-quick-badges" aria-label="Ringkasan aplikasi SIWARNA">
+            <li class="hero-quick-badge">Gratis • 6,2 MB</li>
+            <li class="hero-quick-badge">Android 7.0 – 15+</li>
+            <li class="hero-quick-badge">KKN Kelompok 41 UBHARA JAYA</li>
+            <li>
+              <a class="hero-quick-badge hero-quick-link" href="https://github.com/victus2442-create/siwarna-desa-sawarna" target="_blank" rel="noopener noreferrer">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path>
+                </svg>
+                <span>GitHub Proyek</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- REPLIKA 1:1 APLIKASI SIWARNA (Inline di Desktop, Pindah ke Tampilan Khusus di Mobile) -->
+        <div id="simDesktopHome" class="sim-desktop-home">
+          <div id="simulasi-hp" class="phone-stage">
+          <div id="phoneWithCallout" class="phone-with-callout">
+            <svg id="calloutPointerSvg" class="callout-svg-overlay" aria-hidden="true">
+              <polyline id="calloutSvgLine" class="callout-svg-line" points="" fill="none"></polyline>
+              <circle id="calloutSvgHalo" class="callout-svg-halo" cx="0" cy="0" r="7"></circle>
+              <circle id="calloutSvgDot" class="callout-svg-dot" cx="0" cy="0" r="4"></circle>
+            </svg>
+
+            <div class="phone-callout-slot">
+              <aside id="featureGuideCard" class="phone-callout-card" data-anchor="sos" aria-live="polite" aria-label="Penjelasan fitur yang diklik">
+                <div class="guide-top-row">
+                  <span class="guide-eyebrow">Info Fitur</span>
+                  <span id="tvGuideScreenTag" class="guide-screen-tag">Layar: SOS</span>
+                  <button type="button" id="btnCloseGuidePopup" class="callout-close-btn" aria-label="Tutup popup info fitur">×</button>
+                </div>
+                <h2 id="tvGuideTitle" class="guide-title">Tombol Utama SOS (Tahan 1,2 Detik)</h2>
+                <p id="tvGuideBody" class="guide-body">
+                  Ketuk elemen apa saja di layar HP (kategori, SOS, Cek Peta, Ubah Kontak, Linimasa, Pengaturan, atau menu ⋮) untuk melihat fungsinya di sini.
+                </p>
+                <div class="guide-tip-box">
+                  <strong>Info:</strong> <span id="tvGuideTip">Tahan tombol merah 1,2 detik agar tidak terpencet tidak sengaja di saku.</span>
+                </div>
+              </aside>
+            </div>
+
+            <div id="phoneFrameBox" class="phone-frame" role="region" aria-label="Simulasi aplikasi SIWARNA">
+            <div class="phone-screen">
+              <div class="phone-statusbar" aria-hidden="true">
+                <span class="statusbar-time">09:41</span>
+                <span class="phone-punchhole"></span>
+                <span class="statusbar-signal">4G • GPS 100%</span>
+              </div>
+
+              <!-- Top Toolbar (activity_main.xml) -->
+              <div class="app-topbar">
+                <div class="app-topbar-brand">
+                  <img class="app-mini-logo" src="/assets/logo-siwarna.svg" alt="" width="32" height="32" aria-hidden="true">
+                  <div>
+                    <div class="app-topbar-name">SIWARNA</div>
+                    <div class="app-topbar-sub">Siaga Warga Desa Sawarna</div>
+                  </div>
+                </div>
+                <button type="button" id="btnPhoneMenu" class="app-menu-btn" aria-label="Menu opsi toolbar" aria-expanded="false" aria-controls="phoneOverflowMenu" data-guide="menu">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <circle cx="12" cy="5" r="1.6"></circle>
+                    <circle cx="12" cy="12" r="1.6"></circle>
+                    <circle cx="12" cy="19" r="1.6"></circle>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- Menu 3 Titik Persis main_top_menu.xml -->
+              <div id="phoneOverflowMenu" class="app-overflow-menu" role="menu" hidden>
+                <button type="button" class="app-overflow-item" role="menuitem" data-menu-action="sync">Segarkan Linimasa</button>
+                <button type="button" class="app-overflow-item" role="menuitem" data-menu-action="server">Uji Koneksi Server</button>
+                <button type="button" class="app-overflow-item" role="menuitem" data-menu-action="profile">Ubah Profil &amp; RT/RW</button>
+                <button type="button" class="app-overflow-item" role="menuitem" data-menu-action="about">Tentang Aplikasi</button>
+              </div>
+
+              <!-- Area Layar Konten Utama -->
+              <div class="phone-viewport">
+                <!-- 1. PANEL SOS (BERANDA) — Persis activity_main.xml -->
+                <div id="phonePanelSos" class="app-body" role="tabpanel" aria-labelledby="phoneNavSos">
+                  <div class="app-status-row">
+                    <button type="button" id="demoStatusBadge" class="app-badge-ready" data-alert="false" data-guide="status">
+                      <svg class="app-badge-icon" width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM10,17l-5,-5 1.41,-1.41L10,14.17l7.59,-7.59L19,8l-9,9z"></path>
+                      </svg>
+                      <span id="demoStatusBadgeLabel">Siaga Aktif</span>
+                    </button>
+                    <button type="button" id="btnPhoneUserBadge" class="app-user-rt" data-guide="profileBadge">Warga • RT 01/RW 05</button>
+                  </div>
+
+                  <div class="demo-cat-header">
+                    <span>Kategori Kejadian</span>
+                    <span id="demoSelectedCatText" class="demo-cat-selected-text">Darurat Umum</span>
+                  </div>
+
+                  <div class="demo-cat-grid" role="group" aria-label="Pilih kategori kejadian">
+                    <button type="button" class="demo-cat-btn" data-cat="Darurat Umum" aria-pressed="true" data-guide="catGeneral">
+                      <span class="demo-cat-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M1,21h22L12,2 1,21zM13,18h-2v-2h2v2zM13,14h-2v-4h2v4z"></path></svg>
+                      </span>
+                      <span>Umum</span>
+                    </button>
+
+                    <button type="button" class="demo-cat-btn" data-cat="Keamanan &amp; Kriminal" aria-pressed="false" data-guide="catSecurity">
+                      <span class="demo-cat-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2L4,5v6.09c0,5.05 3.41,9.76 8,10.91c4.59,-1.15 8,-5.86 8,-10.91V5l-8,-3zm6,9.09c0,4.07 -2.73,7.86 -6,8.81 -3.27,-0.95 -6,-4.74 -6,-8.81V6.3l6,-2.25 6,2.25v4.79z"></path></svg>
+                      </span>
+                      <span>Keamanan</span>
+                    </button>
+
+                    <button type="button" class="demo-cat-btn" data-cat="Darurat Medis / Sakit" aria-pressed="false" data-guide="catMedical">
+                      <span class="demo-cat-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M19,3H5C3.9,3 3,3.9 3,5v14c0,1.1 0.9,2 2,2h14c1.1,0 2,-0.9 2,-2V5C21,3.9 20.1,3 19,3zM18,14h-4v4h-4v-4H6v-4h4V6h4v4h4V14z"></path></svg>
+                      </span>
+                      <span>Medis</span>
+                    </button>
+
+                    <button type="button" class="demo-cat-btn" data-cat="Kebakaran" aria-pressed="false" data-guide="catFire">
+                      <span class="demo-cat-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13.5,0.67s0.74,2.65 0.74,4.8c0,2.06 -1.35,3.73 -3.41,3.73 -2.07,0 -3.63,-1.67 -3.63,-3.73l0.03,-0.36C5.21,7.51 4,10.62 4,14c0,4.42 3.58,8 8,8s8,-3.58 8,-8C20,8.61 17.41,3.8 13.5,0.67zM11.71,19c-1.78,0 -3.22,-1.4 -3.22,-3.14 0,-1.62 1.05,-2.76 2.81,-3.12 1.77,-0.36 3.6,-1.21 4.62,-2.58 0.39,1.29 0.59,2.65 0.59,4.04 0,2.65 -2.15,4.8 -4.8,4.8z"></path></svg>
+                      </span>
+                      <span>Kebakaran</span>
+                    </button>
+
+                    <button type="button" class="demo-cat-btn" data-cat="Gempa Bumi &amp; Tsunami" aria-pressed="false" data-guide="catDisaster">
+                      <span class="demo-cat-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17,16.99c-1.35,0 -2.2,0.42 -2.95,0.8 -0.65,0.33 -1.18,0.6 -2.05,0.6 -0.9,0 -1.4,-0.25 -2.05,-0.6 -0.75,-0.38 -1.57,-0.8 -2.95,-0.8s-2.2,0.42 -2.95,0.8c-0.65,0.33 -1.17,0.6 -2.05,0.6v1.95c1.35,0 2.2,-0.42 2.95,-0.8 0.65,-0.33 1.17,-0.6 2.05,-0.6s1.4,0.25 2.05,0.6c0.75,0.38 1.57,0.8 2.95,0.8s2.2,-0.42 2.95,-0.8c0.65,-0.33 1.18,-0.6 2.05,-0.6 0.9,0 1.4,0.25 2.05,0.6 0.75,0.38 1.58,0.8 2.95,0.8v-1.95c-0.9,0 -1.4,-0.25 -2.05,-0.6 -0.75,-0.38 -1.6,-0.8 -2.95,-0.8z M17,11.49c-1.35,0 -2.2,0.42 -2.95,0.8 -0.65,0.33 -1.18,0.6 -2.05,0.6 -0.9,0 -1.4,-0.25 -2.05,-0.6 -0.75,-0.38 -1.57,-0.8 -2.95,-0.8s-2.2,0.42 -2.95,0.8c-0.65,0.33 -1.17,0.6 -2.05,0.6v1.95c1.35,0 2.2,-0.42 2.95,-0.8 0.65,-0.33 1.17,-0.6 2.05,-0.6s1.4,0.25 2.05,0.6c0.75,0.38 1.57,0.8 2.95,0.8s2.2,-0.42 2.95,-0.8c0.65,-0.33 1.18,-0.6 2.05,-0.6 0.9,0 1.4,0.25 2.05,0.6 0.75,0.38 1.58,0.8 2.95,0.8v-1.95c-0.9,0 -1.4,-0.25 -2.05,-0.6 -0.75,-0.38 -1.6,-0.8 -2.95,-0.8z M17,5.99c-1.35,0 -2.2,0.42 -2.95,0.8 -0.65,0.33 -1.18,0.6 -2.05,0.6 -0.9,0 -1.4,-0.25 -2.05,-0.6 -0.75,-0.38 -1.57,-0.8 -2.95,-0.8s-2.2,0.42 -2.95,0.8c-0.65,0.33 -1.17,0.6 -2.05,0.6v1.95c1.35,0 2.2,-0.42 2.95,-0.8 0.65,-0.33 1.17,-0.6 2.05,-0.6s1.4,0.25 2.05,0.6c0.75,0.38 1.57,0.8 2.95,0.8s2.2,-0.42 2.95,-0.8c0.65,-0.33 1.18,-0.6 2.05,-0.6 0.9,0 1.4,0.25 2.05,0.6 0.75,0.38 1.58,0.8 2.95,0.8v-1.95c-0.9,0 -1.4,-0.25 -2.05,-0.6 -0.75,-0.38 -1.6,-0.8 -2.95,-0.8z"></path></svg>
+                      </span>
+                      <span>Bencana</span>
+                    </button>
+                  </div>
+
+                  <div class="demo-sos-zone">
+                    <div class="demo-sos-glow" aria-hidden="true"></div>
+                    <div class="demo-sos-ring-wrap">
+                      <svg class="demo-ring-svg" viewBox="0 0 152 152" aria-hidden="true">
+                        <circle class="demo-ring-track" cx="76" cy="76" r="68"></circle>
+                        <circle id="demoRingProgress" class="demo-ring-progress" cx="76" cy="76" r="68" stroke-dasharray="427" stroke-dashoffset="427"></circle>
+                      </svg>
+                      <button type="button" id="demoSosBtn" class="demo-sos-btn" aria-describedby="demoHintCaption">
+                        <span class="demo-sos-label">SOS</span>
+                        <span id="demoSosSubtitle" class="demo-sos-sub">Tahan untuk bantuan</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Tombol Saya Sudah Aman & Kartu Peringatan Darurat Aktif (Persis btnSafe & cardActiveTracking) -->
+                  <button type="button" id="demoBtnSafe" class="demo-btn-safe" hidden>Saya Sudah Aman</button>
+
+                  <div id="demoActiveBanner" class="demo-active-banner" hidden aria-live="polite">
+                    <div class="demo-active-head">Peringatan Darurat Aktif</div>
+                    <span id="demoActiveText" class="demo-active-text">Lokasi GPS Anda dipantau dan dibagikan ke warga Desa Sawarna.</span>
+                  </div>
+
+                  <!-- Kartu Kesiapan Perangkat — Persis 3 Baris activity_main.xml -->
+                  <div class="demo-readiness-card">
+                    <div class="demo-readiness-title">Kesiapan Perangkat</div>
+
+                    <!-- Baris 1: Lokasi GPS -->
+                    <div class="demo-readiness-row">
+                      <div class="demo-gps-badge" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zm0,9.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z"></path></svg>
+                      </div>
+                      <button type="button" id="btnPhoneGpsRow" class="demo-readiness-tap" data-guide="gpsRow">
+                        <span class="demo-gps-title">Lokasi GPS</span>
+                        <span id="tvPhoneGpsVal" class="demo-gps-val">Presisi tinggi terkunci (±3 m)</span>
+                      </button>
+                      <button type="button" id="btnPhoneOpenMap" class="demo-chip-map" data-guide="mapOpen">Cek Peta</button>
+                    </div>
+
+                    <div class="demo-readiness-divider" aria-hidden="true"></div>
+
+                    <!-- Baris 2: Kontak Darurat Keluarga -->
+                    <div class="demo-readiness-row">
+                      <div class="demo-contact-badge" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zm0,2c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z"></path></svg>
+                      </div>
+                      <div class="demo-gps-info">
+                        <span class="demo-gps-title">Kontak Darurat Keluarga</span>
+                        <span id="tvPhonePrimaryContact" class="demo-contact-val">Belum diatur (opsional)</span>
+                      </div>
+                      <button type="button" id="btnPhoneEditPrimary" class="demo-chip-map" data-guide="primaryContact">Ubah</button>
+                    </div>
+
+                    <!-- Form Edit Kontak Cepat (layoutPrimaryContactEdit) -->
+                    <div id="layoutPhonePrimaryEdit" class="phone-inline-edit" hidden>
+                      <input type="text" id="etPhonePrimaryName" class="phone-input" placeholder="Nama Kontak" value="Ibu Rumah">
+                      <input type="tel" id="etPhonePrimaryPhone" class="phone-input" placeholder="Nomor HP / WhatsApp" value="081234567890">
+                      <button type="button" id="btnPhoneSavePrimary" class="phone-tonal-btn">Simpan Kontak</button>
+                    </div>
+
+                    <div class="demo-readiness-divider" aria-hidden="true"></div>
+
+                    <!-- Baris 3: Laporan Terakhir -->
+                    <button type="button" id="btnPhoneLastReportRow" class="demo-readiness-row demo-readiness-btn" data-guide="lastReport">
+                      <span class="demo-history-badge" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M13,3c-4.97,0 -9,4.03 -9,9H1l3.89,3.89 0.07,0.14L9,12H6c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zm-1,5v5l4.25,2.52 0.75,-1.23 -3.5,-2.08V8H12z"></path></svg>
+                      </span>
+                      <span class="demo-gps-info">
+                        <span class="demo-gps-title">Laporan Terakhir</span>
+                        <span id="tvPhoneLastReport" class="demo-contact-val">Belum pernah ada laporan</span>
+                      </span>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 2. PANEL LINIMASA DARURAT (panel_history & item_history.xml) -->
+                <div id="phonePanelHistory" class="phone-subpanel" role="tabpanel" aria-labelledby="phoneNavHistory" hidden>
+                  <div class="phone-subhead">
+                    <div>
+                      <div class="phone-subhead-title">Linimasa Darurat</div>
+                      <div class="phone-subhead-sub">Laporan darurat warga Desa Sawarna</div>
+                    </div>
+                    <button type="button" id="btnPhoneSyncTimeline" class="phone-outline-btn" data-guide="syncTimeline">Segarkan</button>
+                  </div>
+
+                  <div id="phoneTimelineList" class="phone-timeline-list" aria-live="polite"></div>
+                </div>
+
+                <!-- 3. PANEL PENGATURAN (panel_settings — Persis activity_main.xml) -->
+                <div id="phonePanelSettings" class="phone-subpanel" role="tabpanel" aria-labelledby="phoneNavSettings" hidden>
+                  <!-- 1. Pengiriman Sinyal Darurat -->
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Pengiriman Sinyal Darurat</div>
+                    <button type="button" class="phone-switch-row" id="swPhoneCloud" role="switch" aria-checked="true" data-guide="cloudSwitch">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Jaringan Internet Warga</span>
+                        <span id="tvPhoneCloudSub" class="phone-switch-sub">Aktif. Peringatan langsung dikirim ke warga melalui koneksi internet.</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                    <div class="demo-readiness-divider" aria-hidden="true"></div>
+                    <button type="button" class="phone-switch-row" id="swPhoneSms" role="switch" aria-checked="false" data-guide="smsSwitch">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">SMS Cadangan ke Keluarga</span>
+                        <span id="tvPhoneSmsSub" class="phone-switch-sub">Nonaktif. Tidak menggunakan pulsa SMS.</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                  </div>
+
+                  <!-- 2. Profil Warga & Catatan -->
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Profil Warga &amp; Catatan</div>
+                    <input type="text" id="etPhoneSettingName" class="phone-input" aria-label="Nama Lengkap" value="Warga Desa Sawarna" data-guide="profileSettings">
+                    <input type="text" id="etPhoneSettingNote" class="phone-input" aria-label="Catatan Tambahan Darurat" placeholder="Catatan Tambahan Darurat (Opsional)" data-guide="profileSettings">
+                    <button type="button" id="btnPhoneEditFullProfile" class="phone-outline-btn phone-full-btn" data-guide="editFullProfile">Ubah Alamat, No. HP &amp; RT/RW</button>
+                  </div>
+
+                  <!-- 3. Cara Memicu Darurat -->
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Cara Memicu Darurat</div>
+                    <button type="button" class="phone-switch-row" id="swPhoneHold" role="switch" aria-checked="true" data-guide="triggerHold">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Tekan &amp; tahan tombol SOS 1,2 detik (cegah terpencet)</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                    <button type="button" class="phone-switch-row" id="swPhonePower" role="switch" aria-checked="false" data-guide="triggerPower">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Tekan tombol Power 3 kali cepat</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                    <button type="button" class="phone-switch-row" id="swPhoneVolume" role="switch" aria-checked="false" data-guide="triggerVolume">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Tekan tombol Volume beruntun</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                    <button type="button" class="phone-switch-row" id="swPhoneShake" role="switch" aria-checked="false" data-guide="triggerShake">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Guncang ponsel kuat bolak-balik (4x)</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                  </div>
+
+                  <!-- 3B. Verifikasi Kunci Layar HP -->
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Verifikasi Kunci Layar HP</div>
+                    <button type="button" class="phone-switch-row" id="swPhoneLock" role="switch" aria-checked="false" data-guide="deviceLock">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Gunakan Kunci Layar Perangkat</span>
+                        <span class="phone-switch-sub">Mengikuti kunci layar HP Anda (Sidik Jari / Pola / PIN / Sandi).</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                    <button type="button" id="btnPhoneTestLock" class="phone-outline-btn phone-full-btn" data-guide="deviceLock">Uji Verifikasi Kunci Layar</button>
+                  </div>
+
+                  <!-- 4. Sirine & Lampu Senter -->
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Sirine &amp; Lampu Senter</div>
+                    <div class="phone-radio-row" role="radiogroup" aria-label="Mode suara">
+                      <button type="button" class="phone-inline-radio" role="radio" data-volmode="loud" aria-checked="true" data-guide="sirenMode">Mode Bersuara</button>
+                      <button type="button" class="phone-inline-radio" role="radio" data-volmode="silent" aria-checked="false" data-guide="sirenMode">Mode Senyap</button>
+                    </div>
+                    <button type="button" class="phone-switch-row" id="swPhoneSiren" role="switch" aria-checked="true" data-guide="sirenSwitch">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Bunyikan sirine darurat</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                    <div class="phone-switch-sub">Pilihan Karakter Dering Sirine</div>
+                    <div class="phone-siren-list" role="radiogroup" aria-label="Pilihan karakter dering sirine">
+                      <button type="button" class="phone-siren-opt" role="radio" data-siren="classic" aria-checked="true" data-guide="sirenType">1. Sirine SOS Klasik (Original Halus)</button>
+                      <button type="button" class="phone-siren-opt" role="radio" data-siren="fast" aria-checked="false" data-guide="sirenType">2. Sirine SOS Cepat (Ayunan Mendesak)</button>
+                      <button type="button" class="phone-siren-opt" role="radio" data-siren="morse" aria-checked="false" data-guide="sirenType">3. Sinyal Kode SOS (... --- ... Internasional)</button>
+                      <button type="button" class="phone-siren-opt" role="radio" data-siren="hilo" aria-checked="false" data-guide="sirenType">4. Sirine Ambulans Dua Nada (Hi-Lo Halus)</button>
+                      <button type="button" class="phone-siren-opt" role="radio" data-siren="system" aria-checked="false" data-guide="sirenType">5. Nada Alarm Bawaan HP (Sesuai Sistem)</button>
+                    </div>
+                    <button type="button" id="btnPhonePreviewSiren" class="phone-tonal-btn" data-guide="sirenPreview">Dengar Contoh Sirine</button>
+                    <button type="button" class="phone-switch-row" id="swPhoneFlash" role="switch" aria-checked="false" data-guide="flashlight">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Lampu senter berkedip</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                  </div>
+
+                  <!-- 5. Panggilan Darurat Otomatis -->
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Panggilan Darurat Otomatis</div>
+                    <button type="button" class="phone-switch-row" id="swPhoneAutoCall" role="switch" aria-checked="false" data-guide="autoCall">
+                      <span class="phone-switch-copy">
+                        <span class="phone-switch-name">Aktifkan panggilan otomatis</span>
+                        <span class="phone-switch-sub">Menghubungi nomor keluarga terpilih setelah peringatan aktif.</span>
+                      </span>
+                      <span class="phone-switch-track" aria-hidden="true"><span class="phone-switch-thumb"></span></span>
+                    </button>
+                  </div>
+
+                  <!-- 7. Siaga Latar Belakang 24 Jam & Widget Layar Utama -->
+                  <button type="button" id="btnPhoneBatteryCard" class="phone-settings-card phone-card-btn" data-guide="battery">
+                    <span class="phone-settings-title">Siaga Latar Belakang 24 Jam</span>
+                    <span class="phone-switch-sub">Ketuk untuk mengizinkan aplikasi tetap siaga di latar belakang tanpa dibatasi penghemat baterai.</span>
+                  </button>
+
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Widget Cepat di Layar Utama</div>
+                    <div class="phone-switch-sub">Pasang widget SIWARNA di beranda HP untuk memilih 5 kategori dan memicu SOS cukup dengan Klik 1x.</div>
+                    <div class="phone-widget-btns">
+                      <button type="button" id="btnPhonePinPanel" class="phone-tonal-btn" data-guide="widgetPanel">Panel Kategori 4x2</button>
+                      <button type="button" id="btnPhonePinCompact" class="phone-outline-btn" data-guide="widgetCompact">Tombol Bulat 2x2</button>
+                    </div>
+                  </div>
+
+                  <button type="button" id="btnPhoneSettingsAbout" class="phone-settings-card phone-card-btn" data-guide="about">
+                    <span class="phone-settings-title">Tentang SIWARNA</span>
+                    <span class="phone-switch-sub">Panduan penggunaan, versi, dan informasi aplikasi</span>
+                  </button>
+                </div>
+
+                <!-- 4. PANEL TENTANG APLIKASI (Persis activity_about.xml) -->
+                <div id="phonePanelAbout" class="phone-subpanel" role="tabpanel" aria-labelledby="phoneNavAbout" hidden>
+                  <div class="phone-subhead">
+                    <button type="button" id="btnPhoneAboutBack" class="phone-back-btn">← Tentang Aplikasi</button>
+                  </div>
+                  <div class="phone-about-hero">
+                    <div class="phone-about-logo-box">
+                      <img src="/assets/logo-siwarna.svg" alt="Logo SIWARNA" width="44" height="44">
+                    </div>
+                    <div class="phone-about-title">SIWARNA</div>
+                    <div class="phone-about-sub">Siaga Warga Desa Sawarna</div>
+                  </div>
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Tentang SIWARNA</div>
+                    <p class="phone-about-text">SIWARNA adalah aplikasi tombol darurat lingkungan untuk masyarakat Desa Sawarna. Saat terjadi keadaan darurat, warga dapat mengirim sinyal bantuan beserta koordinat lokasi GPS secara cepat dan ringan agar tetangga serta keluarga segera mengetahui dan memberikan pertolongan.</p>
+                  </div>
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Panduan Penggunaan</div>
+                    <p class="phone-about-text">1. Pilih kategori kejadian pada halaman SOS bila memungkinkan.<br>2. Tekan tombol SOS (atau gunakan pemicu guncang ponsel / tombol Power 3x).<br>3. Tersedia jeda 3 detik jika tertekan tidak sengaja; tekan Batalkan untuk menghentikan.<br>4. Setelah bantuan tiba atau situasi aman, tekan Saya Sudah Aman untuk menghentikan sirine dan menyelesaikan laporan.</p>
+                  </div>
+                  <div class="phone-settings-card">
+                    <div class="phone-settings-title">Informasi Aplikasi</div>
+                    <p class="phone-about-text">Versi 1.9.7 (Build 48) • Program KKN Desa Sawarna • Lisensi GPL-3.0</p>
+                  </div>
+                </div>
+
+                <!-- 5. SUB-HALAMAN LOKASI DARURAT SOS (Persis activity_emergency_map.xml) -->
+                <div id="phonePanelMap" class="phone-subpanel" hidden>
+                  <div class="phone-subhead">
+                    <button type="button" id="btnPhoneMapBack" class="phone-back-btn">← Lokasi Darurat SOS</button>
+                  </div>
+                  <div class="phone-map-layer-bar" role="group" aria-label="Pemilih mode peta">
+                    <button type="button" class="phone-map-layer" data-phone-layer="road" aria-pressed="true" data-guide="mapLayers">Peta Rute</button>
+                    <button type="button" class="phone-map-layer" data-phone-layer="hybrid" aria-pressed="false" data-guide="mapLayers">Satelit Hybrid</button>
+                    <button type="button" class="phone-map-layer" data-phone-layer="topo" aria-pressed="false" data-guide="mapLayers">Topografi</button>
+                  </div>
+                  <svg id="phoneMapSvg" class="phone-mini-map-svg" data-layer="road" viewBox="0 0 320 175" role="img" aria-label="Peta lokasi darurat SOS">
+                    <rect class="map-bg-fill" width="320" height="175"></rect>
+                    <path class="map-contour" d="M 15 35 Q 110 10 210 42 T 315 28 M 5 110 Q 120 85 240 120 T 320 105" fill="none" stroke-width="1.5"></path>
+                    <path class="map-road-line" d="M 0 54 Q 110 58 205 36 T 320 48 M 62 0 L 84 175 M 235 0 L 214 175" fill="none" stroke-width="7"></path>
+                    <path d="M 76 132 C 122 126, 155 86, 240 62" fill="none" stroke="#064e3b" stroke-width="9" stroke-linecap="round"></path>
+                    <path d="M 76 132 C 122 126, 155 86, 240 62" fill="none" stroke="#10b981" stroke-width="5" stroke-linecap="round"></path>
+                    <rect x="28" y="96" width="88" height="20" rx="10" fill="#059669" stroke="#ffffff" stroke-width="1.5"></rect>
+                    <text x="72" y="109" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="sans-serif">POSISI ANDA</text>
+                    <circle cx="76" cy="132" r="6" fill="#059669" stroke="#ffffff" stroke-width="2"></circle>
+                    <rect x="196" y="28" width="88" height="20" rx="10" fill="#dc2626" stroke="#ffffff" stroke-width="1.5"></rect>
+                    <text x="240" y="41" text-anchor="middle" fill="#ffffff" font-size="8.5" font-weight="800" font-family="sans-serif">LOKASI SOS</text>
+                    <circle cx="240" cy="62" r="6" fill="#dc2626" stroke="#ffffff" stroke-width="2"></circle>
+                  </svg>
+                  <div class="phone-map-right">
+                    <button type="button" id="btnPhoneFocusMap" class="phone-outline-btn" data-guide="mapFocus">Fokus Titik SOS</button>
+                  </div>
+                  <div class="phone-settings-card">
+                    <div id="tvPhoneMapEta" class="phone-map-eta">Jarak 240 m • Sekitar 3 mnt jalan kaki</div>
+                    <div id="tvPhoneMapTarget" class="phone-switch-name">Titik Perangkat SOS</div>
+                    <div class="phone-map-coords">-6.9833142, 106.3115084 (±3 m)</div>
+                    <div class="phone-widget-btns">
+                      <button type="button" id="btnPhoneShareLoc" class="phone-outline-btn" data-guide="mapShare">Share Lokasi SOS</button>
+                      <button type="button" id="btnPhoneStartNav" class="phone-btn-go" data-guide="mapNav">Mulai Navigasi</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Toast Android di Dalam Layar HP -->
+              <div id="phoneToast" class="phone-toast" role="status" aria-live="polite" hidden></div>
+
+              <!-- Floating Capsule Bottom Navigation Bar (Persis activity_main.xml) -->
+              <div class="app-bottom-nav" role="tablist" aria-label="Navigasi bawah aplikasi SIWARNA">
+                <div class="app-bottom-capsule-bg" aria-hidden="true"></div>
+                <div class="app-bottom-tabs">
+                  <button type="button" id="phoneNavSos" class="app-nav-item app-nav-item-active" role="tab" aria-selected="true" aria-controls="phonePanelSos" data-phone-tab="sos">
+                    <span class="app-nav-circle" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2L4,5v6.09c0,5.05 3.41,9.76 8,10.91c4.59,-1.15 8,-5.86 8,-10.91V5L12,2z M13,17h-2v-2h2v2z M13,13h-2V7h2v6z"></path></svg>
+                    </span>
+                    <span class="app-nav-label">SOS</span>
+                  </button>
+
+                  <button type="button" id="phoneNavHistory" class="app-nav-item" role="tab" aria-selected="false" aria-controls="phonePanelHistory" tabindex="-1" data-phone-tab="history">
+                    <span class="app-nav-circle" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M13,3c-4.97,0 -9,4.03 -9,9H1l3.89,3.89 0.07,0.14L9,12H6c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zm-1,5v5l4.25,2.52 0.75,-1.23 -3.5,-2.08V8H12z"></path></svg>
+                    </span>
+                    <span class="app-nav-label">Linimasa</span>
+                  </button>
+
+                  <button type="button" id="phoneNavSettings" class="app-nav-item" role="tab" aria-selected="false" aria-controls="phonePanelSettings" tabindex="-1" data-phone-tab="settings">
+                    <span class="app-nav-circle" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.14,12.94c0.04,-0.3 0.06,-0.61 0.06,-0.94c0,-0.32 -0.02,-0.64 -0.07,-0.94l2.03,-1.58c0.18,-0.14 0.23,-0.41 0.12,-0.61l-1.92,-3.32c-0.12,-0.22 -0.37,-0.29 -0.59,-0.22l-2.39,0.96c-0.5,-0.38 -1.03,-0.7 -1.62,-0.94L14.4,2.81c-0.04,-0.24 -0.24,-0.41 -0.48,-0.41h-3.84c-0.24,0 -0.43,0.17 -0.47,0.41L9.25,5.32c-0.58,0.24 -1.12,0.57 -1.62,0.94L5.24,5.3c-0.22,-0.08 -0.47,0 -0.59,0.22L2.74,8.84c-0.11,0.2 -0.06,0.47 0.12,0.61l2.03,1.58c-0.05,0.3 -0.09,0.63 -0.09,0.94c0,0.31 0.02,0.64 0.07,0.94l-2.03,1.58c-0.18,0.14 -0.23,0.41 -0.12,0.61l1.92,3.32c0.12,0.22 0.37,0.29 0.59,0.22l2.39,-0.96c0.5,0.38 1.03,0.7 1.62,0.94l0.36,2.54c0.05,0.24 0.24,0.41 0.48,0.41h3.84c0.24,0 0.44,-0.17 0.47,-0.41l0.36,-2.54c0.59,-0.24 1.13,-0.56 1.62,-0.94l2.39,0.96c0.22,0.08 0.47,0 0.59,-0.22l1.92,-3.32c0.12,-0.22 0.07,-0.47 -0.12,-0.61l-2.01,-1.58zM12,15.6c-1.98,0 -3.6,-1.62 -3.6,-3.6s1.62,-3.6 3.6,-3.6s3.6,1.62 3.6,3.6s-1.62,3.6 -3.6,3.6z"></path></svg>
+                    </span>
+                    <span class="app-nav-label">Pengaturan</span>
+                  </button>
+
+                  <button type="button" id="phoneNavAbout" class="app-nav-item" role="tab" aria-selected="false" aria-controls="phonePanelAbout" tabindex="-1" data-phone-tab="about">
+                    <span class="app-nav-circle" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-6h2v6zM13,9h-2V7h2v2z"></path></svg>
+                    </span>
+                    <span class="app-nav-label">Tentang</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+          </div>
+          <span id="demoHintCaption" class="phone-caption">Ketuk tombol atau menu apa saja di layar HP — popup info otomatis menunjuk ke bagian tersebut.</span>
+        </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: TATA CARA MENGINSTAL APK -->
+    <section id="cara-instal" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Panduan Pemasangan</span>
+          <h2 class="section-title">Tata Cara Menginstal SIWARNA di HP Android</h2>
+          <p class="section-desc">
+            Ikuti 4 langkah singkat berikut agar aplikasi langsung siap digunakan di HP Anda.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="step-card">
+            <div class="step-num-row">
+              <span class="step-number">01</span>
+              <span class="app-badge-ready">6,2 MB</span>
+            </div>
+            <h3>Unduh File APK Resmi</h3>
+            <p>
+              Tekan tombol <strong>Unduh SIWARNA APK</strong> di bagian atas, lalu tunggu file selesai terunduh di HP Anda.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-num-row">
+              <span class="step-number">02</span>
+              <span class="app-badge-ready">1x Saja</span>
+            </div>
+            <h3>Izinkan Sumber Pemasangan</h3>
+            <p>
+              Buka file <code>SIWARNA.apk</code>. Jika muncul pengingat Chrome/File Manager, pilih <strong>Setelan</strong> lalu aktifkan <em>Izinkan dari sumber ini</em>.
+            </p>
+          </article>
+
+          <article class="step-num-row-card step-card">
+            <div class="step-num-row">
+              <span class="step-number">03</span>
+              <span class="app-badge-ready">Aman</span>
+            </div>
+            <h3>Tekan Instal &amp; Buka</h3>
+            <p>
+              Ketuk <strong>Instal</strong>. Jika sudah memakai versi lama, cukup instal menimpa langsung tanpa perlu menghapus data profil.
+            </p>
+          </article>
+
+          <article class="step-card">
+            <div class="step-num-row">
+              <span class="step-number">04</span>
+              <span class="app-badge-ready">Wajib</span>
+            </div>
+            <h3>Isi Profil RT/RW &amp; Izin Lokasi</h3>
+            <p>
+              Berikan izin lokasi <strong>Tepat / Presisi</strong> dan <strong>Notifikasi</strong>, lalu lengkapi Nama, Nomor HP, dan nomor <strong>RT / RW</strong> Anda.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: PRIVASI WARGA -->
+    <section id="privasi" class="section">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Privasi Warga</span>
+          <h2 class="section-title">Komitmen Privasi &amp; Perlindungan Data Warga Desa Sawarna</h2>
+          <p class="section-desc">
+            SIWARNA dirancang dengan prinsip minimisasi data: hanya memakai informasi yang benar-benar diperlukan saat keadaan darurat dan tidak pernah melacak aktivitas warga.
+          </p>
+        </div>
+
+        <div class="privacy-grid">
+          <article class="privacy-card">
+            <span class="privacy-badge">Minimisasi Data &amp; Izin</span>
+            <h3>Tanpa Izin Mata-Mata &amp; Bebas Pelacak</h3>
+            <p>
+              SIWARNA <strong>tidak meminta</strong> akses Kamera, Mikrofon, Baca Kontak Telepon Otomatis, Baca Status Panggilan, maupun pengiriman SMS diam-diam. Portal web ini juga beroperasi tanpa cookie iklan maupun pelacak pihak ketiga.
+            </p>
+          </article>
+
+          <article class="privacy-card">
+            <span class="privacy-badge">Batasan Tujuan Lokasi</span>
+            <h3>GPS Hanya Dibagikan Saat Darurat</h3>
+            <p>
+              Koordinat GPS Anda <strong>tidak dipantau di latar belakang</strong> dalam kondisi normal. Titik lokasi hanya dibagikan ketika Anda benar-benar memicu SOS agar warga sekitar dapat menemukan lokasi pertolongan.
+            </p>
+          </article>
+
+          <article class="privacy-card">
+            <span class="privacy-badge">Transparansi &amp; Kendali Warga</span>
+            <h3>Lingkup RT/RW Jelas &amp; Kendali Penuh</h3>
+            <p>
+              Peringatan lokal hanya dikirim ke warga dalam <strong>1 RW yang sama</strong>, bukan disebar bebas ke publik. Saat menekan <strong>Saya Aman</strong> status darurat langsung ditutup, dan Anda bebas mengubah atau menghapus data profil kapan saja.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: TANYA JAWAB -->
+    <section id="tanya-jawab" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <span class="section-eyebrow">Pusat Bantuan</span>
+          <h2 class="section-title">Pertanyaan yang Sering Diajukan Warga</h2>
+          <p class="section-desc">
+            Jawaban singkat seputar pemasangan dan pemakaian harian SIWARNA.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item" name="siwarna-faq" open>
+            <summary>
+              <span>Mengapa aplikasi tidak diunduh dari Play Store, dan apakah aman dipasang?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <div class="faq-body">
+              Portal ini mendistribusikan file resmi khusus warga Desa Sawarna agar pembaruan dapat diterima langsung tanpa menunggu antrean Play Store. Aplikasi bersih dari izin berbahaya dan ditandatangani dengan sertifikat rilis resmi <code>CN=SIWARNA Desa Sawarna</code>.
+            </div>
+          </details>
+
+          <details class="faq-item" name="siwarna-faq">
+            <summary>
+              <span>Apakah warga RW lain ikut berbunyi saat saya menekan SOS?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <div class="faq-body">
+              Untuk kategori lokal (<em>Darurat Umum, Keamanan &amp; Kriminal, Darurat Medis</em>), hanya warga di dalam <strong>1 RW yang sama</strong> yang berbunyi. Hanya kategori <strong>Kebakaran</strong> dan <strong>Gempa Bumi &amp; Tsunami</strong> yang disiarkan ke seluruh RW Desa Sawarna.
+            </div>
+          </details>
+
+          <details class="faq-item" name="siwarna-faq">
+            <summary>
+              <span>Apakah memakai SIWARNA memotong pulsa SMS?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <div class="faq-body">
+              Tidak. Secara bawaan SIWARNA memakai koneksi internet / Wi-Fi sehingga tidak memotong pulsa telepon atau SMS. Opsi SMS Keluarga di menu Pengaturan bersifat opsional.
+            </div>
+          </details>
+
+          <details class="faq-item" name="siwarna-faq">
+            <summary>
+              <span>Bagaimana jika sinyal internet putus saat saya menekan "Saya Sudah Aman"?</span>
+              <svg class="faq-chevron" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </summary>
+            <div class="faq-body">
+              Sirine langsung dimatikan dan status selesai disimpan di HP lalu dikirim otomatis begitu sinyal kembali. Anda juga bisa mengetuk <strong>Tandai Sudah Aman</strong> pada laporan di tab <em>Linimasa</em>.
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- BOTTOM DOWNLOAD CTA -->
+    <section class="section">
+      <div class="container">
+        <div class="bottom-cta-card">
+          <div class="bottom-cta-copy">
+            <h2>Sudah Coba Simulasinya? Pasang SIWARNA di HP Anda</h2>
+            <p>Unduh paket resmi SIWARNA v1.9.7 sekarang untuk siaga keluarga dan lingkungan RT/RW.</p>
+          </div>
+          <div class="bottom-cta-actions">
+            <a class="btn-primary-download" href="/SIWARNA.apk" download="SIWARNA-v1.9.7-Resmi.apk">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Unduh SIWARNA v1.9.7 Sekarang</span>
+            </a>
+            <a class="btn-secondary-guide" href="https://github.com/victus2442-create/siwarna-desa-sawarna" target="_blank" rel="noopener noreferrer">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.23-1.28-5.23-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.39-5.25 5.67.41.36.78 1.07.78 2.15 0 1.55-.01 2.8-.01 3.18 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"></path>
+              </svg>
+              <span>Lihat di GitHub</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>SIWARNA — Siaga Warga Desa Sawarna</strong> • Kecamatan Bayah, Kabupaten Lebak, Banten.
+      </div>
+      <div class="footer-meta-links">
+        <span>Proker KKN Kelompok 41 UBHARA JAYA</span>
+        <span aria-hidden="true">•</span>
+        <a class="footer-ext-link" href="https://github.com/victus2442-create/siwarna-desa-sawarna" target="_blank" rel="noopener noreferrer">Kode Sumber GitHub</a>
+        <span aria-hidden="true">•</span>
+        <a class="footer-ext-link" href="https://github.com/victus2442-create/siwarna-desa-sawarna/releases/tag/v1.9.7" target="_blank" rel="noopener noreferrer">Rilis APK v1.9.7</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Tampilan Layar Penuh Khusus Simulasi Aplikasi di Mode Mobile -->
+  <dialog id="mobileSimDialog" class="mobile-sim-dialog" aria-label="Simulasi Aplikasi SIWARNA">
+    <div class="mobile-sim-topbar">
+      <form method="dialog">
+        <button type="submit" id="btnCloseMobileSim" class="mobile-sim-back">← Keluar</button>
+      </form>
+      <div class="mobile-sim-actions">
+        <button type="button" id="btnToggleMobileInfo" class="mobile-sim-info-btn" aria-pressed="false" aria-controls="featureGuideCard">Info Fitur</button>
+        <a class="mobile-sim-dl" href="/SIWARNA.apk" download="SIWARNA-v1.9.7-Resmi.apk">Unduh APK</a>
+      </div>
+    </div>
+    <div id="mobileSimMount" class="mobile-sim-mount"></div>
+  </dialog>
+</body>
+</html>
