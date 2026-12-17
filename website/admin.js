@@ -246,7 +246,6 @@
 
   function refreshUpdateTargetHint() {
     var hintEl = document.getElementById('tvUpdateTargetHint');
-    var minLabel = document.getElementById('tvMinCodeLabel');
     var btnSave = document.getElementById('btnSaveUpdateConfig');
     var chkEnabled = document.getElementById('chkUpdateEnabled');
     var inpCode = document.getElementById('inpVersionCode');
@@ -256,11 +255,6 @@
     var targetCode = parseInt(inpCode.value, 10) || 0;
     var enabled = Boolean(chkEnabled.checked);
 
-    if (minLabel) {
-      minLabel.textContent = maxDeviceCode > 0
-        ? ('(HP warga saat ini Code ' + maxDeviceCode + ')')
-        : '(harus lebih tinggi dari HP warga)';
-    }
     if (btnSave) {
       btnSave.textContent = enabled
         ? 'Terbitkan Dialog Update Sekarang'
