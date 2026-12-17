@@ -306,6 +306,29 @@
   color: var(--text-secondary);
 }
 
+.admin-update-hint {
+  margin-block: 12px 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.admin-update-hint[data-tone="ok"] {
+  border-color: var(--safe-green);
+  background: var(--safe-soft-bg);
+  color: var(--safe-soft-fg);
+}
+
+.admin-update-hint[data-tone="warn"] {
+  border-color: var(--color-primary);
+  background: var(--panic-soft-bg);
+  color: var(--panic-soft-fg);
+}
+
 .admin-search-box {
   width: min(100%, 340px);
 }

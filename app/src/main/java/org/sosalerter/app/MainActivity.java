@@ -178,12 +178,14 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
     private androidx.appcompat.app.AlertDialog activeUpdateDialog;
     private final Handler policyWatchHandler = new Handler(Looper.getMainLooper());
     private boolean isPolicyWatchRunning = false;
+    private int policyWatchTickCount = 0;
     private final Runnable policyWatchRunnable = new Runnable() {
         @Override
         public void run() {
             if (!isPolicyWatchRunning || isFinishing() || isDestroyed() || sessionManager == null) {
                 return;
             }
+            policyWatchTickCount++;
             FirebaseHelper.fetchDeviceBanStatus(
                     sessionManager.getOrCreateDeviceId(MainActivity.this),
                     (isBanned, banReason) -> {
@@ -201,6 +203,9 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                         }
                     }
             );
+            if (!sessionManager.isDeviceBanned() && (policyWatchTickCount % 2 == 0)) {
+                checkAppUpdateNow(false);
+            }
             policyWatchHandler.postDelayed(this, 3000L);
         }
     };
@@ -2157,21 +2162,39 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                 }
         );
 
-        long now = System.currentTimeMillis();
-        if (!forceUpdateCheck && (now - sessionManager.getLastUpdateCheckMs()) < 180_000L) {
-            return;
-        }
-        sessionManager.setLastUpdateCheckMs(now);
+        checkAppUpdateNow(forceUpdateCheck);
+    }
+
+    private void checkAppUpdateNow(boolean ignoreDismissedCache) {
+        if (sessionManager == null || sessionManager.isDeviceBanned()) return;
+        sessionManager.setLastUpdateCheckMs(System.currentTimeMillis());
         FirebaseHelper.fetchAppUpdateConfig((updateEnabled, forceUpdate, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes) -> {
+            if (isFinishing() || isDestroyed() || sessionManager == null) return;
             int currentCode = FirebaseHelper.getAppVersionCode(MainActivity.this);
-            if (!updateEnabled || latestVersionCode <= currentCode) return;
-            if (!forceUpdate && sessionManager.getDismissedUpdateVersionCode() == latestVersionCode) return;
+            if (!updateEnabled || latestVersionCode <= currentCode) {
+                dismissAppUpdateDialog();
+                return;
+            }
+            if (sessionManager.isDeviceBanned()) return;
+            if (!forceUpdate && !ignoreDismissedCache && sessionManager.getDismissedUpdateVersionCode() == latestVersionCode) {
+                return;
+            }
             showAppUpdateDialog(forceUpdate, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes);
         });
     }
 
+    private void dismissAppUpdateDialog() {
+        if (activeUpdateDialog != null && activeUpdateDialog.isShowing()) {
+            try {
+                activeUpdateDialog.dismiss();
+            } catch (Exception ignored) {}
+            activeUpdateDialog = null;
+        }
+    }
+
     private void startForegroundPolicyWatcher() {
         policyWatchHandler.removeCallbacks(policyWatchRunnable);
+        policyWatchTickCount = 0;
         isPolicyWatchRunning = true;
         policyWatchHandler.postDelayed(policyWatchRunnable, 3000L);
     }

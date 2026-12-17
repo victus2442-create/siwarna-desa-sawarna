@@ -101,7 +101,7 @@
     document.getElementById('kpiTotalDevices').textContent = String(summary.totalDevices || 0);
     document.getElementById('kpiBannedDevices').textContent = (summary.bannedDevices || 0) + ' perangkat diblokir';
 
-    var verName = appUpdate && appUpdate.latestVersionName ? ('v' + appUpdate.latestVersionName) : 'v1.9.8';
+    var verName = appUpdate && appUpdate.latestVersionName ? ('v' + appUpdate.latestVersionName) : 'v1.9.10';
     document.getElementById('kpiActiveUpdate').textContent = verName;
     document.getElementById('kpiUpdateState').textContent = appUpdate && appUpdate.updateEnabled
       ? (appUpdate.forceUpdate ? 'Wajib Update Aktif' : 'Dialog Update Aktif')
@@ -224,11 +224,61 @@
     var cfg = appUpdate || {};
     document.getElementById('chkUpdateEnabled').checked = Boolean(cfg.updateEnabled);
     document.getElementById('chkForceUpdate').checked = Boolean(cfg.forceUpdate);
-    document.getElementById('inpVersionName').value = cfg.latestVersionName || '1.9.8';
-    document.getElementById('inpVersionCode').value = String(cfg.latestVersionCode || 49);
+    document.getElementById('inpVersionName').value = cfg.latestVersionName || '1.9.10';
+    document.getElementById('inpVersionCode').value = String(cfg.latestVersionCode || 51);
     document.getElementById('inpApkUrl').value = cfg.apkUrl || 'https://siwarna-desa-sawarna.vercel.app/SIWARNA.apk';
     document.getElementById('inpReleasePageUrl').value = cfg.releasePageUrl || 'https://github.com/victus2442-create/siwarna-desa-sawarna/releases/latest';
     document.getElementById('inpReleaseNotes').value = cfg.releaseNotes || '';
+    refreshUpdateTargetHint();
+  }
+
+  function getMaxInstalledVersionCode() {
+    var devices = (state.data && state.data.devices) || [];
+    var maxCode = 0;
+    devices.forEach(function (d) {
+      var code = Number(d && d.appVersionCode);
+      if (Number.isFinite(code) && code > maxCode) {
+        maxCode = code;
+      }
+    });
+    return maxCode;
+  }
+
+  function refreshUpdateTargetHint() {
+    var hintEl = document.getElementById('tvUpdateTargetHint');
+    var minLabel = document.getElementById('tvMinCodeLabel');
+    var btnSave = document.getElementById('btnSaveUpdateConfig');
+    var chkEnabled = document.getElementById('chkUpdateEnabled');
+    var inpCode = document.getElementById('inpVersionCode');
+    if (!hintEl || !chkEnabled || !inpCode) return;
+
+    var maxDeviceCode = getMaxInstalledVersionCode();
+    var targetCode = parseInt(inpCode.value, 10) || 0;
+    var enabled = Boolean(chkEnabled.checked);
+
+    if (minLabel) {
+      minLabel.textContent = maxDeviceCode > 0
+        ? ('(HP warga saat ini Code ' + maxDeviceCode + ')')
+        : '(harus lebih tinggi dari HP warga)';
+    }
+    if (btnSave) {
+      btnSave.textContent = enabled
+        ? 'Terbitkan Dialog Update Sekarang'
+        : 'Simpan Pengaturan (Dialog Nonaktif)';
+    }
+
+    if (!enabled) {
+      hintEl.setAttribute('data-tone', 'info');
+      hintEl.textContent = 'Dialog update sedang NONAKTIF. Centang kotak di bawah sebelum menyimpan agar aplikasi HP menampilkan dialog pembaruan.';
+    } else if (maxDeviceCode > 0 && targetCode <= maxDeviceCode) {
+      hintEl.setAttribute('data-tone', 'warn');
+      hintEl.textContent = 'Perhatian: Perangkat terdaftar sudah memakai Code ' + maxDeviceCode + '. Isi Version Code lebih tinggi (misal ' + (maxDeviceCode + 1) + ') agar HP tersebut memunculkan dialog update.';
+    } else {
+      hintEl.setAttribute('data-tone', 'ok');
+      hintEl.textContent = maxDeviceCode > 0
+        ? ('Siap terbit! Semua perangkat dengan Code di bawah ' + targetCode + ' (termasuk Code ' + maxDeviceCode + ') akan memunculkan dialog update.')
+        : ('Siap terbit! Semua perangkat dengan Code di bawah ' + targetCode + ' akan memunculkan dialog update.');
+    }
   }
 
   function renderVisitorsTable() {
@@ -615,17 +665,21 @@
 
     document.getElementById('deviceSearchInput').addEventListener('input', renderDevicesTable);
 
+    document.getElementById('chkUpdateEnabled').addEventListener('change', refreshUpdateTargetHint);
+    document.getElementById('inpVersionCode').addEventListener('input', refreshUpdateTargetHint);
+
     document.getElementById('btnApplyGithubRelease').addEventListener('click', function () {
       var rel = state.data && state.data.github && state.data.github.releases && state.data.github.releases[0];
       if (!rel) {
         showToast('Data rilis GitHub tidak tersedia.', true);
         return;
       }
-      var cleanVer = String(rel.tagName || '').replace(/^v/i, '').trim() || '1.9.8';
-      var currentCode = Number(document.getElementById('inpVersionCode').value || 49);
+      var cleanVer = String(rel.tagName || '').replace(/^v/i, '').trim() || '1.9.10';
+      var currentCode = Number(document.getElementById('inpVersionCode').value || 51);
       var parsedNum = cleanVer.split('.').map(function (n) { return parseInt(n, 10) || 0; });
-      if (parsedNum.length >= 3 && currentCode < 50 && cleanVer !== '1.9.8') {
-        currentCode = Math.max(50, parsedNum[0] * 10 + parsedNum[2] + 40);
+      if (parsedNum.length >= 3 && parsedNum[0] === 1 && parsedNum[1] === 9) {
+        var mappedCode = 41 + parsedNum[2];
+        if (mappedCode > currentCode) currentCode = mappedCode;
       }
       document.getElementById('chkUpdateEnabled').checked = true;
       document.getElementById('inpVersionName').value = cleanVer;
@@ -633,7 +687,8 @@
       if (rel.apkUrl) document.getElementById('inpApkUrl').value = rel.apkUrl;
       if (rel.htmlUrl) document.getElementById('inpReleasePageUrl').value = rel.htmlUrl;
       if (rel.body) document.getElementById('inpReleaseNotes').value = rel.body;
-      showToast('Info rilis GitHub (' + rel.tagName + ') disalin ke formulir. Klik "Simpan & Terbitkan Update" untuk mengaktifkan.', false);
+      refreshUpdateTargetHint();
+      showToast('Info rilis GitHub (' + rel.tagName + ') disalin ke formulir. Klik "Terbitkan Dialog Update Sekarang" untuk mengaktifkan.', false);
     });
 
     document.getElementById('appUpdateForm').addEventListener('submit', function (ev) {

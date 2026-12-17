@@ -124,7 +124,7 @@
         </article>
         <article class="admin-kpi-card">
           <span class="kpi-label">Versi Update Aktif</span>
-          <strong id="kpiActiveUpdate" class="kpi-value">v1.9.8</strong>
+          <strong id="kpiActiveUpdate" class="kpi-value">v1.9.10</strong>
           <span id="kpiUpdateState" class="kpi-sub">Dialog nonaktif</span>
         </article>
       </div>
@@ -187,12 +187,14 @@
 
           <div class="admin-subcard">
             <h2>Pengaturan Dialog Update di Aplikasi</h2>
-            <p class="admin-panel-desc">Saat diaktifkan dan <strong>Version Code</strong> lebih tinggi dari versi yang terpasang di HP warga, aplikasi otomatis menampilkan dialog pembaruan.</p>
+            <p class="admin-panel-desc">Saat kotak aktivasi dicentang dan <strong>Version Code</strong> lebih tinggi dari versi yang terpasang di HP warga, aplikasi otomatis menampilkan dialog pembaruan.</p>
+
+            <div id="tvUpdateTargetHint" class="admin-update-hint" data-tone="info">Memeriksa versi aplikasi yang terpasang di HP warga...</div>
 
             <form id="appUpdateForm" method="post" action="/api/admin-actions" novalidate>
               <div class="admin-check-row">
                 <input type="checkbox" id="chkUpdateEnabled" name="updateEnabled">
-                <label for="chkUpdateEnabled">Aktifkan dialog pemberitahuan update di aplikasi HP</label>
+                <label for="chkUpdateEnabled">Aktifkan &amp; tampilkan dialog pemberitahuan update di aplikasi HP</label>
               </div>
 
               <div class="admin-check-row">
@@ -202,11 +204,11 @@
 
               <div class="admin-two-col">
                 <div class="admin-field">
-                  <label for="inpVersionName">Nama Versi (contoh: 1.9.9) <span aria-hidden="true">*</span></label>
+                  <label for="inpVersionName">Nama Versi (contoh: 1.9.11) <span aria-hidden="true">*</span></label>
                   <input type="text" id="inpVersionName" name="latestVersionName" required autocorrect="off" autocapitalize="none" spellcheck="false">
                 </div>
                 <div class="admin-field">
-                  <label for="inpVersionCode">Version Code (lebih tinggi dari 49) <span aria-hidden="true">*</span></label>
+                  <label for="inpVersionCode">Version Code <span id="tvMinCodeLabel">(harus lebih tinggi dari versi HP warga)</span> <span aria-hidden="true">*</span></label>
                   <input type="text" id="inpVersionCode" name="latestVersionCode" inputmode="numeric" pattern="\d+" required>
                 </div>
               </div>

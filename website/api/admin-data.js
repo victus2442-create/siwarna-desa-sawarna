@@ -105,8 +105,8 @@ module.exports = async function handler(req, res) {
       appUpdate: appUpdateRaw || {
         updateEnabled: false,
         forceUpdate: false,
-        latestVersionCode: 49,
-        latestVersionName: '1.9.8',
+        latestVersionCode: 51,
+        latestVersionName: '1.9.10',
         apkUrl: 'https://siwarna-desa-sawarna.vercel.app/SIWARNA.apk',
         releasePageUrl: 'https://github.com/victus2442-create/siwarna-desa-sawarna/releases/latest',
         releaseNotes: ''
