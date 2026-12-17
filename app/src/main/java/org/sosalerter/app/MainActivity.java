@@ -176,6 +176,8 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
     private androidx.appcompat.app.AlertDialog activeBanDialog;
     private String activeBanDialogReason = "";
     private androidx.appcompat.app.AlertDialog activeUpdateDialog;
+    private String activeUpdateSignature = "";
+    private int sessionDismissedUpdateCode = 0;
     private final Handler policyWatchHandler = new Handler(Looper.getMainLooper());
     private boolean isPolicyWatchRunning = false;
     private int policyWatchTickCount = 0;
@@ -1577,6 +1579,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
             cbShakeTrigger.setChecked(sessionManager.isTriggerShake());
         }
         updateDeviceLockSettingsUi();
+        isActivityResumed = true;
         ensureMonitoringServiceConnected();
         syncServiceSettings();
         syncDevicePolicyAndUpdateCheck(false);
@@ -1584,7 +1587,6 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
             emergencyService.triggerImmediateCommunityPoll();
         }
         SiwarnaWidgetUpdater.updateAllWidgets(this);
-        isActivityResumed = true;
         startForegroundPolicyWatcher();
         if (selectedNavTabId == R.id.nav_sos) {
             playSosButtonSpringPop();
@@ -1701,6 +1703,14 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         }
         stopAllSosAnimators();
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (!isChangingConfigurations()) {
+            sessionDismissedUpdateCode = 0;
+        }
     }
 
     // DEVICE SCREEN LOCK VERIFICATION (BIOMETRIC / PIN / PATTERN / PASSWORD)
@@ -2169,14 +2179,14 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         if (sessionManager == null || sessionManager.isDeviceBanned()) return;
         sessionManager.setLastUpdateCheckMs(System.currentTimeMillis());
         FirebaseHelper.fetchAppUpdateConfig((updateEnabled, forceUpdate, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes) -> {
-            if (isFinishing() || isDestroyed() || sessionManager == null) return;
+            if (isFinishing() || isDestroyed() || !isActivityResumed || sessionManager == null) return;
             int currentCode = FirebaseHelper.getAppVersionCode(MainActivity.this);
             if (!updateEnabled || latestVersionCode <= currentCode) {
                 dismissAppUpdateDialog();
                 return;
             }
             if (sessionManager.isDeviceBanned()) return;
-            if (!forceUpdate && !ignoreDismissedCache && sessionManager.getDismissedUpdateVersionCode() == latestVersionCode) {
+            if (!forceUpdate && !ignoreDismissedCache && sessionDismissedUpdateCode == latestVersionCode) {
                 return;
             }
             showAppUpdateDialog(forceUpdate, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes);
@@ -2190,6 +2200,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
             } catch (Exception ignored) {}
             activeUpdateDialog = null;
         }
+        activeUpdateSignature = "";
     }
 
     private void startForegroundPolicyWatcher() {
@@ -2262,22 +2273,39 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                                      String apkUrl,
                                      String releasePageUrl,
                                      String releaseNotes) {
-        if (isFinishing() || isDestroyed()) return;
-        if (activeUpdateDialog != null && activeUpdateDialog.isShowing()) return;
-        String targetUrl = !apkUrl.isEmpty()
-                ? apkUrl
-                : (!releasePageUrl.isEmpty() ? releasePageUrl : "https://siwarna-desa-sawarna.vercel.app");
-        String verLabel = !latestVersionName.isEmpty() ? latestVersionName : ("Build " + latestVersionCode);
+        if (isFinishing() || isDestroyed() || !isActivityResumed) return;
+        String safeNotes = releaseNotes != null ? releaseNotes.trim() : "";
+        String safeApkUrl = apkUrl != null ? apkUrl.trim() : "";
+        String safeReleaseUrl = releasePageUrl != null ? releasePageUrl.trim() : "";
+        String signature = latestVersionCode + "|" + forceUpdate + "|" + safeNotes + "|" + safeApkUrl;
+        if (activeUpdateDialog != null && activeUpdateDialog.isShowing()) {
+            if (signature.equals(activeUpdateSignature)) {
+                return;
+            }
+            dismissAppUpdateDialog();
+        }
+        String targetUrl = !safeApkUrl.isEmpty()
+                ? safeApkUrl
+                : (!safeReleaseUrl.isEmpty() ? safeReleaseUrl : "https://siwarna-desa-sawarna.vercel.app");
+        String verLabel = (latestVersionName != null && !latestVersionName.trim().isEmpty())
+                ? latestVersionName.trim()
+                : ("Build " + latestVersionCode);
         StringBuilder msg = new StringBuilder();
         msg.append("Versi terbaru aplikasi SIWARNA (").append(verLabel).append(") sudah tersedia untuk diunduh.");
-        if (!releaseNotes.isEmpty()) {
-            msg.append("\n\nCatatan Pembaruan:\n").append(releaseNotes);
+        if (!safeNotes.isEmpty()) {
+            msg.append("\n\nCatatan Pembaruan:\n").append(safeNotes);
         }
 
+        activeUpdateSignature = signature;
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
                 .setTitle("Pembaruan SIWARNA Tersedia")
                 .setMessage(msg.toString())
                 .setCancelable(!forceUpdate)
+                .setOnCancelListener(dialog -> {
+                    sessionDismissedUpdateCode = latestVersionCode;
+                    activeUpdateDialog = null;
+                    activeUpdateSignature = "";
+                })
                 .setPositiveButton("Unduh Update Sekarang", (dialog, which) -> {
                     try {
                         Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl));
@@ -2286,19 +2314,28 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                         Toast.makeText(MainActivity.this, "Gagal membuka tautan pembaruan.", Toast.LENGTH_SHORT).show();
                     }
                     activeUpdateDialog = null;
+                    activeUpdateSignature = "";
                     if (forceUpdate) {
-                        showAppUpdateDialog(true, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes);
+                        showAppUpdateDialog(true, latestVersionCode, latestVersionName, safeApkUrl, safeReleaseUrl, safeNotes);
                     }
                 });
         if (!forceUpdate) {
             builder.setNegativeButton("Nanti", (dialog, which) -> {
-                sessionManager.setDismissedUpdateVersionCode(latestVersionCode);
+                sessionDismissedUpdateCode = latestVersionCode;
                 activeUpdateDialog = null;
+                activeUpdateSignature = "";
                 dialog.dismiss();
             });
         }
         try {
-            activeUpdateDialog = builder.show();
+            androidx.appcompat.app.AlertDialog dialog = builder.show();
+            dialog.setOnDismissListener(d -> {
+                if (activeUpdateDialog == d) {
+                    activeUpdateDialog = null;
+                    activeUpdateSignature = "";
+                }
+            });
+            activeUpdateDialog = dialog;
         } catch (Exception ignored) {}
     }
 
