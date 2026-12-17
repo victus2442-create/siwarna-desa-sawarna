@@ -427,7 +427,7 @@
 
 .ban-reason-text {
   display: inline-block;
-  max-width: 240px;
+  max-width: 190px;
   font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.4;
@@ -437,7 +437,8 @@
 
 .row-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 6px;
 }
 
