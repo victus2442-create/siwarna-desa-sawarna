@@ -607,6 +607,21 @@
   flex-wrap: wrap;
 }
 
+.admin-confirm-submit-btn {
+  min-width: 196px;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-confirm-submit-btn[aria-disabled="true"],
+.admin-confirm-submit-btn[aria-disabled="true"]:hover,
+.admin-confirm-submit-btn[aria-disabled="true"]:active {
+  opacity: 0.48;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
 @media (max-width: 960px) {
   .admin-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

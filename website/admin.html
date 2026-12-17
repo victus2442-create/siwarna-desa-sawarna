@@ -304,9 +304,9 @@
   <dialog id="confirmActionDialog" class="admin-dialog" aria-labelledby="confirmDialogTitle" closedby="any">
     <h1 id="confirmDialogTitle" class="admin-dialog-title">Konfirmasi Tindakan</h1>
     <p id="confirmDialogDesc" class="admin-dialog-desc"></p>
-    <form method="dialog" class="admin-dialog-actions">
+    <form id="confirmActionForm" method="dialog" class="admin-dialog-actions">
       <button type="submit" value="cancel" class="btn-secondary-guide" autofocus>Batal</button>
-      <button type="submit" value="confirm" class="btn-primary-download">Ya, Lanjutkan</button>
+      <button type="submit" id="btnConfirmActionSubmit" value="confirm" class="btn-primary-download admin-confirm-submit-btn" aria-disabled="true">Ya, Lanjutkan</button>
     </form>
   </dialog>
 </body>

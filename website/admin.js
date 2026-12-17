@@ -7,7 +7,9 @@
     username: '',
     data: null,
     pendingBanDeviceId: '',
-    pendingAction: null
+    pendingAction: null,
+    confirmCooldownTimer: null,
+    confirmCooldownRemaining: 0
   };
 
   function safeGetStoredScheme() {
@@ -389,14 +391,44 @@
     }
   }
 
+  function clearConfirmCooldown() {
+    if (state.confirmCooldownTimer) {
+      window.clearInterval(state.confirmCooldownTimer);
+      state.confirmCooldownTimer = null;
+    }
+    state.confirmCooldownRemaining = 0;
+  }
+
+  function renderConfirmCooldownButton(btn, seconds) {
+    if (!btn) return;
+    if (seconds > 0) {
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = 'Ya, Lanjutkan (' + seconds + ' dtk)';
+    } else {
+      btn.removeAttribute('aria-disabled');
+      btn.textContent = 'Ya, Lanjutkan';
+    }
+  }
+
   function openConfirmAction(title, descText, onConfirm) {
     var dialog = document.getElementById('confirmActionDialog');
+    var confirmBtn = document.getElementById('btnConfirmActionSubmit');
     document.getElementById('confirmDialogTitle').textContent = title;
     document.getElementById('confirmDialogDesc').textContent = descText;
+    clearConfirmCooldown();
     state.pendingAction = onConfirm;
+    state.confirmCooldownRemaining = 5;
+    renderConfirmCooldownButton(confirmBtn, state.confirmCooldownRemaining);
     if (typeof dialog.showModal === 'function') {
       dialog.showModal();
     }
+    state.confirmCooldownTimer = window.setInterval(function () {
+      state.confirmCooldownRemaining = Math.max(0, state.confirmCooldownRemaining - 1);
+      renderConfirmCooldownButton(confirmBtn, state.confirmCooldownRemaining);
+      if (state.confirmCooldownRemaining <= 0) {
+        clearConfirmCooldown();
+      }
+    }, 1000);
   }
 
   function initDialogs() {
@@ -415,13 +447,32 @@
     }
 
     var confirmDialog = document.getElementById('confirmActionDialog');
+    var confirmForm = document.getElementById('confirmActionForm');
+    var confirmBtn = document.getElementById('btnConfirmActionSubmit');
+    if (confirmBtn) {
+      confirmBtn.addEventListener('click', function (e) {
+        if (state.confirmCooldownRemaining > 0) {
+          e.preventDefault();
+        }
+      });
+    }
+    if (confirmForm) {
+      confirmForm.addEventListener('submit', function (e) {
+        if (state.confirmCooldownRemaining > 0 && e.submitter === confirmBtn) {
+          e.preventDefault();
+        }
+      });
+    }
     if (confirmDialog) {
       confirmDialog.addEventListener('close', function () {
+        var blockedByCooldown = state.confirmCooldownRemaining > 0;
+        clearConfirmCooldown();
+        renderConfirmCooldownButton(confirmBtn, 0);
         var result = confirmDialog.returnValue;
         confirmDialog.returnValue = '';
         var cb = state.pendingAction;
         state.pendingAction = null;
-        if (result === 'confirm' && typeof cb === 'function') {
+        if (!blockedByCooldown && result === 'confirm' && typeof cb === 'function') {
           cb();
         }
       });
