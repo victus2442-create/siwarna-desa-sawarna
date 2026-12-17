@@ -1,0 +1,627 @@
+(function () {
+  'use strict';
+
+  var THEME_STORAGE_KEY = 'siwarna-portal-theme';
+  var state = {
+    authenticated: false,
+    username: '',
+    data: null,
+    pendingBanDeviceId: '',
+    pendingAction: null
+  };
+
+  function safeGetStoredScheme() {
+    try {
+      var val = window.localStorage.getItem(THEME_STORAGE_KEY);
+      return (val === 'light' || val === 'dark' || val === 'light dark') ? val : 'light dark';
+    } catch (_) {
+      return 'light dark';
+    }
+  }
+
+  function applyColorScheme(mode) {
+    var root = document.documentElement;
+    var labelEl = document.getElementById('tvThemeModeLabel');
+    root.setAttribute('data-theme', mode);
+    if (labelEl) {
+      labelEl.textContent = mode === 'dark' ? 'Tema: Gelap' : mode === 'light' ? 'Tema: Terang' : 'Tema: Sistem';
+    }
+  }
+
+  function initThemeSwitcher() {
+    applyColorScheme(safeGetStoredScheme());
+    var btn = document.getElementById('btnThemeMode');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        var cur = safeGetStoredScheme();
+        var next = cur === 'light dark' ? 'dark' : cur === 'dark' ? 'light' : 'light dark';
+        try { window.localStorage.setItem(THEME_STORAGE_KEY, next); } catch (_) {}
+        applyColorScheme(next);
+      });
+    }
+  }
+
+  function formatDateTime(ts) {
+    if (!ts || !Number.isFinite(Number(ts))) return '-';
+    try {
+      return new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        timeStyle: 'short'
+      }).format(new Date(Number(ts)));
+    } catch (_) {
+      return String(ts);
+    }
+  }
+
+  function showToast(msg, isError) {
+    var toast = document.getElementById('adminActionToast');
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.setAttribute('data-error', isError ? 'true' : 'false');
+    toast.hidden = false;
+  }
+
+  function setAuthScreen(isAuthenticated, username) {
+    state.authenticated = isAuthenticated;
+    state.username = username || '';
+    document.getElementById('adminAuthChecking').hidden = true;
+    document.getElementById('adminLoginSection').hidden = isAuthenticated;
+    document.getElementById('adminDashboardSection').hidden = !isAuthenticated;
+    document.getElementById('btnAdminLogout').hidden = !isAuthenticated;
+    var idEl = document.getElementById('tvAdminIdentity');
+    if (idEl && username) idEl.textContent = username;
+  }
+
+  function createEl(tag, className, text) {
+    var el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    return el;
+  }
+
+  function createEmptyRow(colSpan, msg) {
+    var tr = document.createElement('tr');
+    var td = document.createElement('td');
+    td.colSpan = colSpan;
+    td.className = 'cell-secondary';
+    td.textContent = msg;
+    tr.appendChild(td);
+    return tr;
+  }
+
+  function renderSummary(summary, appUpdate) {
+    document.getElementById('kpiTotalVisits').textContent = String(summary.totalVisits || 0);
+    document.getElementById('kpiUniqueVisitors').textContent = (summary.uniqueVisitors || 0) + ' pengunjung unik';
+    document.getElementById('kpiTotalDownloads').textContent = String(summary.totalDownloads || 0);
+    document.getElementById('kpiLastDownload').textContent = summary.lastDownloadAt
+      ? ('Terakhir: ' + formatDateTime(summary.lastDownloadAt))
+      : 'Belum ada klik unduhan';
+    document.getElementById('kpiTotalDevices').textContent = String(summary.totalDevices || 0);
+    document.getElementById('kpiBannedDevices').textContent = (summary.bannedDevices || 0) + ' perangkat diblokir';
+
+    var verName = appUpdate && appUpdate.latestVersionName ? ('v' + appUpdate.latestVersionName) : 'v1.9.8';
+    document.getElementById('kpiActiveUpdate').textContent = verName;
+    document.getElementById('kpiUpdateState').textContent = appUpdate && appUpdate.updateEnabled
+      ? (appUpdate.forceUpdate ? 'Wajib Update Aktif' : 'Dialog Update Aktif')
+      : 'Dialog update nonaktif';
+  }
+
+  function renderDevicesTable() {
+    var tbody = document.getElementById('devicesTableBody');
+    var q = (document.getElementById('deviceSearchInput').value || '').trim().toLowerCase();
+    var devices = (state.data && state.data.devices) || [];
+    var filtered = devices.filter(function (d) {
+      if (!q) return true;
+      var hay = [d.userName, d.rt, d.rw, d.desa, d.deviceModel, d.deviceId, d.key].join(' ').toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    if (!filtered.length) {
+      tbody.replaceChildren(createEmptyRow(6, 'Belum ada perangkat warga terdaftar atau cocok dengan pencarian.'));
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    filtered.forEach(function (d) {
+      var tr = document.createElement('tr');
+      var devId = d.deviceId || d.key || '';
+
+      var th = document.createElement('th');
+      th.setAttribute('scope', 'row');
+      th.appendChild(createEl('div', 'cell-primary', d.userName || 'Warga'));
+      th.appendChild(createEl('div', 'cell-secondary', 'RT ' + (d.rt || '01') + ' / RW ' + (d.rw || '05') + ' • ' + (d.desa || 'Sawarna')));
+      tr.appendChild(th);
+
+      var tdModel = document.createElement('td');
+      tdModel.appendChild(createEl('div', 'cell-primary', d.deviceModel || 'Perangkat Android'));
+      tdModel.appendChild(createEl('div', 'cell-secondary', 'v' + (d.appVersionName || '-') + ' (Code ' + (d.appVersionCode || '-') + ')'));
+      tr.appendChild(tdModel);
+
+      var tdId = document.createElement('td');
+      tdId.appendChild(createEl('span', 'cell-mono', devId));
+      tr.appendChild(tdId);
+
+      var tdSeen = document.createElement('td');
+      tdSeen.textContent = formatDateTime(d.lastSeenAt);
+      tr.appendChild(tdSeen);
+
+      var tdStatus = document.createElement('td');
+      var badge = createEl('span', d.banned ? 'status-pill status-pill-ban' : 'status-pill status-pill-ok', d.banned ? 'DIBLOKIR' : 'AKTIF');
+      tdStatus.appendChild(badge);
+      if (d.banned && d.banReason) {
+        tdStatus.appendChild(createEl('div', 'cell-secondary', d.banReason));
+      }
+      tr.appendChild(tdStatus);
+
+      var tdActions = document.createElement('td');
+      var rowActions = createEl('div', 'row-actions');
+
+      if (d.banned) {
+        var btnUnban = createEl('button', 'btn-table-action btn-table-unban', 'Buka Blokir');
+        btnUnban.type = 'button';
+        btnUnban.addEventListener('click', function () {
+          openConfirmAction('Buka Blokir Perangkat?', 'Perangkat milik "' + (d.userName || devId) + '" akan diizinkan kembali mengirim SOS.', function () {
+            performAdminAction({ action: 'unban_device', deviceId: devId }, 'Blokir perangkat dibuka');
+          });
+        });
+        rowActions.appendChild(btnUnban);
+      } else {
+        var btnBan = createEl('button', 'btn-table-action btn-table-ban', 'Ban Device');
+        btnBan.type = 'button';
+        btnBan.addEventListener('click', function () {
+          openBanDialog(devId, d.userName || 'Warga');
+        });
+        rowActions.appendChild(btnBan);
+      }
+
+      var btnDel = createEl('button', 'btn-table-action', 'Hapus');
+      btnDel.type = 'button';
+      btnDel.addEventListener('click', function () {
+        openConfirmAction('Hapus Catatan Perangkat?', 'Hapus perangkat "' + (d.userName || devId) + '" dari daftar Firebase?', function () {
+          performAdminAction({ action: 'delete_device', deviceId: devId }, 'Catatan perangkat dihapus');
+        });
+      });
+      rowActions.appendChild(btnDel);
+
+      tdActions.appendChild(rowActions);
+      tr.appendChild(tdActions);
+      frag.appendChild(tr);
+    });
+    tbody.replaceChildren(frag);
+  }
+
+  function renderGithubAndUpdateForm(appUpdate, githubData) {
+    var box = document.getElementById('githubReleaseSummary');
+    var latestRel = githubData && githubData.releases && githubData.releases.length ? githubData.releases[0] : null;
+
+    if (!latestRel) {
+      box.replaceChildren(createEl('div', 'cell-secondary', 'Tidak dapat memuat rilis GitHub saat ini. Anda tetap bisa mengisi formulir update secara manual.'));
+    } else {
+      var frag = document.createDocumentFragment();
+      frag.appendChild(createEl('div', 'cell-primary', latestRel.name || latestRel.tagName));
+      frag.appendChild(createEl('div', 'cell-secondary', 'Tag: ' + latestRel.tagName + ' • Dipublikasikan: ' + formatDateTime(Date.parse(latestRel.publishedAt))));
+      if (latestRel.apkName) {
+        var mb = (Number(latestRel.apkSize || 0) / (1024 * 1024)).toFixed(2);
+        frag.appendChild(createEl('div', '', 'Asset APK: ' + latestRel.apkName + ' (' + mb + ' MB • ' + (latestRel.apkDownloadCount || 0) + ' unduhan GitHub)'));
+      }
+      if (latestRel.body) {
+        frag.appendChild(createEl('div', 'github-release-notes', latestRel.body));
+      }
+      box.replaceChildren(frag);
+    }
+
+    var cfg = appUpdate || {};
+    document.getElementById('chkUpdateEnabled').checked = Boolean(cfg.updateEnabled);
+    document.getElementById('chkForceUpdate').checked = Boolean(cfg.forceUpdate);
+    document.getElementById('inpVersionName').value = cfg.latestVersionName || '1.9.8';
+    document.getElementById('inpVersionCode').value = String(cfg.latestVersionCode || 49);
+    document.getElementById('inpApkUrl').value = cfg.apkUrl || 'https://siwarna-desa-sawarna.vercel.app/SIWARNA.apk';
+    document.getElementById('inpReleasePageUrl').value = cfg.releasePageUrl || 'https://github.com/victus2442-create/siwarna-desa-sawarna/releases/latest';
+    document.getElementById('inpReleaseNotes').value = cfg.releaseNotes || '';
+  }
+
+  function renderVisitorsTable() {
+    var tbody = document.getElementById('visitorsTableBody');
+    var visitors = (state.data && state.data.visitors) || [];
+    if (!visitors.length) {
+      tbody.replaceChildren(createEmptyRow(6, 'Belum ada pengunjung website yang tercatat.'));
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    visitors.forEach(function (v) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.setAttribute('scope', 'row');
+      th.className = 'cell-mono';
+      th.textContent = v.visitorId || v.key || '-';
+      tr.appendChild(th);
+
+      var tdDev = document.createElement('td');
+      tdDev.textContent = v.deviceSummary || '-';
+      tr.appendChild(tdDev);
+
+      var tdScreen = document.createElement('td');
+      tdScreen.textContent = v.screen || '-';
+      tr.appendChild(tdScreen);
+
+      var tdCount = document.createElement('td');
+      tdCount.textContent = (v.visitCount || 1) + 'x';
+      tr.appendChild(tdCount);
+
+      var tdDl = document.createElement('td');
+      var dlBadge = createEl(
+        'span',
+        v.downloaded ? 'status-pill status-pill-ok' : 'status-pill status-pill-neutral',
+        v.downloaded ? ('Unduh (' + (v.downloadCount || 1) + 'x)') : 'Hanya Lihat'
+      );
+      tdDl.appendChild(dlBadge);
+      tr.appendChild(tdDl);
+
+      var tdSeen = document.createElement('td');
+      tdSeen.textContent = formatDateTime(v.lastSeenAt);
+      tr.appendChild(tdSeen);
+
+      frag.appendChild(tr);
+    });
+    tbody.replaceChildren(frag);
+  }
+
+  function renderEmergenciesTable() {
+    var tbody = document.getElementById('emergenciesTableBody');
+    var list = (state.data && state.data.emergencies) || [];
+    if (!list.length) {
+      tbody.replaceChildren(createEmptyRow(5, 'Belum ada laporan SOS di Firebase RTDB.'));
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    list.forEach(function (e) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.setAttribute('scope', 'row');
+      th.appendChild(createEl('div', 'cell-primary', e.userName || 'Warga'));
+      th.appendChild(createEl('div', 'cell-secondary', 'RT ' + (e.rt || '01') + '/RW ' + (e.rw || '05')));
+      tr.appendChild(th);
+
+      var tdCat = document.createElement('td');
+      tdCat.textContent = e.category || 'Darurat Umum';
+      tr.appendChild(tdCat);
+
+      var tdTime = document.createElement('td');
+      tdTime.textContent = formatDateTime(e.timestamp);
+      tr.appendChild(tdTime);
+
+      var isAktif = String(e.status || '').toLowerCase() === 'aktif';
+      var tdStatus = document.createElement('td');
+      tdStatus.appendChild(createEl('span', isAktif ? 'status-pill status-pill-ban' : 'status-pill status-pill-ok', isAktif ? 'AKTIF' : 'SELESAI'));
+      tr.appendChild(tdStatus);
+
+      var tdAct = document.createElement('td');
+      var actions = createEl('div', 'row-actions');
+      if (isAktif && (e.key || e.incidentUid)) {
+        var incKey = e.incidentUid || e.key;
+        var btnEnd = createEl('button', 'btn-table-action btn-table-unban', 'Tandai Selesai');
+        btnEnd.type = 'button';
+        btnEnd.addEventListener('click', function () {
+          openConfirmAction('Selesaikan Laporan SOS?', 'Tandai laporan SOS milik "' + (e.userName || 'Warga') + '" sudah aman / selesai?', function () {
+            performAdminAction({ action: 'resolve_sos', incidentKey: incKey }, 'Laporan SOS ditandai selesai');
+          });
+        });
+        actions.appendChild(btnEnd);
+      }
+      if (e.userId && e.userId !== '_diag_probe_') {
+        var btnBanSender = createEl('button', 'btn-table-action btn-table-ban', 'Ban Pengirim');
+        btnBanSender.type = 'button';
+        btnBanSender.addEventListener('click', function () {
+          openBanDialog(e.userId, e.userName || 'Warga');
+        });
+        actions.appendChild(btnBanSender);
+      }
+      tdAct.appendChild(actions);
+      tr.appendChild(tdAct);
+      frag.appendChild(tr);
+    });
+    tbody.replaceChildren(frag);
+  }
+
+  function loadDashboardData(showFeedback) {
+    return window.fetch('/api/admin-data', { cache: 'no-store' })
+      .then(function (resp) {
+        if (resp.status === 401) {
+          setAuthScreen(false);
+          throw new Error('UNAUTH');
+        }
+        return resp.json();
+      })
+      .then(function (json) {
+        if (!json || !json.ok) {
+          throw new Error((json && json.error) || 'Gagal memuat data admin.');
+        }
+        state.data = json;
+        renderSummary(json.summary || {}, json.appUpdate || {});
+        renderDevicesTable();
+        renderGithubAndUpdateForm(json.appUpdate || {}, json.github || {});
+        renderVisitorsTable();
+        renderEmergenciesTable();
+        if (showFeedback) showToast('Data dashboard berhasil disegarkan.', false);
+      })
+      .catch(function (err) {
+        if (err && err.message === 'UNAUTH') return;
+        showToast((err && err.message) || 'Gagal memuat data Firebase.', true);
+      });
+  }
+
+  function performAdminAction(payload, successMsg) {
+    return window.fetch('/api/admin-actions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+      .then(function (resp) {
+        if (resp.status === 401) {
+          setAuthScreen(false);
+          throw new Error('Sesi berakhir. Silakan login kembali.');
+        }
+        return resp.json();
+      })
+      .then(function (json) {
+        if (!json || !json.ok) {
+          throw new Error((json && json.error) || 'Gagal menjalankan aksi admin.');
+        }
+        showToast(successMsg || 'Berhasil disimpan.', false);
+        return loadDashboardData(false);
+      })
+      .catch(function (err) {
+        showToast((err && err.message) || 'Gagal memproses permintaan.', true);
+      });
+  }
+
+  function openBanDialog(deviceId, userName) {
+    var dialog = document.getElementById('banDeviceDialog');
+    var desc = document.getElementById('banDialogDesc');
+    var inp = document.getElementById('inpBanReason');
+    state.pendingBanDeviceId = deviceId;
+    desc.textContent = 'Perangkat milik "' + userName + '" (' + deviceId + ') tidak akan bisa mengirim SOS atau membunyikan alarm darurat.';
+    inp.value = '';
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    }
+  }
+
+  function openConfirmAction(title, descText, onConfirm) {
+    var dialog = document.getElementById('confirmActionDialog');
+    document.getElementById('confirmDialogTitle').textContent = title;
+    document.getElementById('confirmDialogDesc').textContent = descText;
+    state.pendingAction = onConfirm;
+    if (typeof dialog.showModal === 'function') {
+      dialog.showModal();
+    }
+  }
+
+  function initDialogs() {
+    var banDialog = document.getElementById('banDeviceDialog');
+    if (banDialog) {
+      banDialog.addEventListener('close', function () {
+        var result = banDialog.returnValue;
+        banDialog.returnValue = '';
+        if (result === 'confirm' && state.pendingBanDeviceId) {
+          var reason = (document.getElementById('inpBanReason').value || '').trim();
+          var targetId = state.pendingBanDeviceId;
+          state.pendingBanDeviceId = '';
+          performAdminAction({ action: 'ban_device', deviceId: targetId, banReason: reason }, 'Perangkat berhasil diblokir (Ban)');
+        }
+      });
+    }
+
+    var confirmDialog = document.getElementById('confirmActionDialog');
+    if (confirmDialog) {
+      confirmDialog.addEventListener('close', function () {
+        var result = confirmDialog.returnValue;
+        confirmDialog.returnValue = '';
+        var cb = state.pendingAction;
+        state.pendingAction = null;
+        if (result === 'confirm' && typeof cb === 'function') {
+          cb();
+        }
+      });
+    }
+  }
+
+  function initTabs() {
+    var tabs = Array.prototype.slice.call(document.querySelectorAll('[data-admin-tab]'));
+    var panels = Array.prototype.slice.call(document.querySelectorAll('.admin-panel'));
+    function activate(tabBtn) {
+      var targetId = tabBtn.getAttribute('data-admin-tab');
+      tabs.forEach(function (t) {
+        var active = t === tabBtn;
+        t.classList.toggle('admin-tab-active', active);
+        t.setAttribute('aria-selected', active ? 'true' : 'false');
+        t.setAttribute('tabindex', active ? '0' : '-1');
+      });
+      panels.forEach(function (p) {
+        p.hidden = p.id !== targetId;
+      });
+    }
+    tabs.forEach(function (btn, idx) {
+      btn.addEventListener('click', function () { activate(btn); });
+      btn.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowRight') {
+          ev.preventDefault();
+          var next = tabs[(idx + 1) % tabs.length];
+          activate(next);
+          next.focus();
+        } else if (ev.key === 'ArrowLeft') {
+          ev.preventDefault();
+          var prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+          activate(prev);
+          prev.focus();
+        }
+      });
+    });
+  }
+
+  function initFormsAndActions() {
+    var loginForm = document.getElementById('adminLoginForm');
+    var userInput = document.getElementById('adminUsername');
+    var passInput = document.getElementById('adminPassword');
+    var statusEl = document.getElementById('adminLoginStatus');
+    var submitBtn = document.getElementById('btnLoginSubmit');
+    var togglePwBtn = document.getElementById('btnTogglePassword');
+
+    if (togglePwBtn && passInput) {
+      togglePwBtn.addEventListener('click', function () {
+        var isHidden = passInput.type === 'password';
+        passInput.type = isHidden ? 'text' : 'password';
+        togglePwBtn.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
+        togglePwBtn.textContent = isHidden ? 'Sembunyikan' : 'Tampilkan';
+      });
+    }
+
+    function clearFieldError(inputEl) {
+      inputEl.removeAttribute('aria-invalid');
+      statusEl.hidden = true;
+    }
+    userInput.addEventListener('input', function () { clearFieldError(userInput); });
+    passInput.addEventListener('input', function () { clearFieldError(passInput); });
+
+    userInput.addEventListener('blur', function () {
+      if (userInput.value && !userInput.checkValidity()) {
+        userInput.setAttribute('aria-invalid', 'true');
+      }
+    });
+
+    loginForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var u = userInput.value.trim();
+      var p = passInput.value;
+      if (!u) {
+        userInput.setAttribute('aria-invalid', 'true');
+        statusEl.textContent = 'Mohon isi username admin.';
+        statusEl.hidden = false;
+        userInput.focus();
+        return;
+      }
+      if (!p) {
+        passInput.setAttribute('aria-invalid', 'true');
+        statusEl.textContent = 'Mohon isi kata sandi admin.';
+        statusEl.hidden = false;
+        passInput.focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Memeriksa...';
+      statusEl.hidden = true;
+
+      window.fetch('/api/admin-login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, password: p })
+      })
+        .then(function (resp) { return resp.json(); })
+        .then(function (json) {
+          if (!json || !json.ok) {
+            statusEl.textContent = (json && json.error) || 'Login gagal.';
+            statusEl.hidden = false;
+            passInput.focus();
+            return;
+          }
+          passInput.value = '';
+          setAuthScreen(true, json.username);
+          loadDashboardData(false);
+        })
+        .catch(function () {
+          statusEl.textContent = 'Gagal terhubung ke server login.';
+          statusEl.hidden = false;
+        })
+        .finally(function () {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Masuk ke Panel Admin';
+        });
+    });
+
+    document.getElementById('btnAdminLogout').addEventListener('click', function () {
+      window.fetch('/api/admin-logout', { method: 'POST' })
+        .finally(function () {
+          state.data = null;
+          setAuthScreen(false, '');
+        });
+    });
+
+    document.getElementById('btnRefreshDashboard').addEventListener('click', function () {
+      loadDashboardData(true);
+    });
+
+    document.getElementById('deviceSearchInput').addEventListener('input', renderDevicesTable);
+
+    document.getElementById('btnApplyGithubRelease').addEventListener('click', function () {
+      var rel = state.data && state.data.github && state.data.github.releases && state.data.github.releases[0];
+      if (!rel) {
+        showToast('Data rilis GitHub tidak tersedia.', true);
+        return;
+      }
+      var cleanVer = String(rel.tagName || '').replace(/^v/i, '').trim() || '1.9.8';
+      var currentCode = Number(document.getElementById('inpVersionCode').value || 49);
+      var parsedNum = cleanVer.split('.').map(function (n) { return parseInt(n, 10) || 0; });
+      if (parsedNum.length >= 3 && currentCode < 50 && cleanVer !== '1.9.8') {
+        currentCode = Math.max(50, parsedNum[0] * 10 + parsedNum[2] + 40);
+      }
+      document.getElementById('chkUpdateEnabled').checked = true;
+      document.getElementById('inpVersionName').value = cleanVer;
+      document.getElementById('inpVersionCode').value = String(currentCode);
+      if (rel.apkUrl) document.getElementById('inpApkUrl').value = rel.apkUrl;
+      if (rel.htmlUrl) document.getElementById('inpReleasePageUrl').value = rel.htmlUrl;
+      if (rel.body) document.getElementById('inpReleaseNotes').value = rel.body;
+      showToast('Info rilis GitHub (' + rel.tagName + ') disalin ke formulir. Klik "Simpan & Terbitkan Update" untuk mengaktifkan.', false);
+    });
+
+    document.getElementById('appUpdateForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var versionCode = parseInt(document.getElementById('inpVersionCode').value, 10);
+      var versionName = document.getElementById('inpVersionName').value.trim();
+      if (!Number.isInteger(versionCode) || versionCode < 1) {
+        showToast('Version Code harus berupa angka bulat.', true);
+        document.getElementById('inpVersionCode').focus();
+        return;
+      }
+      if (!versionName) {
+        showToast('Nama versi wajib diisi.', true);
+        document.getElementById('inpVersionName').focus();
+        return;
+      }
+      performAdminAction({
+        action: 'save_update',
+        updateEnabled: document.getElementById('chkUpdateEnabled').checked,
+        forceUpdate: document.getElementById('chkForceUpdate').checked,
+        latestVersionCode: versionCode,
+        latestVersionName: versionName,
+        apkUrl: document.getElementById('inpApkUrl').value.trim(),
+        releasePageUrl: document.getElementById('inpReleasePageUrl').value.trim(),
+        releaseNotes: document.getElementById('inpReleaseNotes').value.trim(),
+        githubTag: 'v' + versionName
+      }, 'Konfigurasi pembaruan aplikasi berhasil diterbitkan ke Firebase');
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initThemeSwitcher();
+    initDialogs();
+    initTabs();
+    initFormsAndActions();
+
+    window.fetch('/api/admin-session', { cache: 'no-store' })
+      .then(function (resp) { return resp.json(); })
+      .then(function (json) {
+        if (json && json.authenticated) {
+          setAuthScreen(true, json.username);
+          loadDashboardData(false);
+        } else {
+          setAuthScreen(false, '');
+        }
+      })
+      .catch(function () {
+        setAuthScreen(false, '');
+      });
+  });
+})();

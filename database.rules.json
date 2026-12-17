@@ -10,7 +10,13 @@
     },
     "users": {
       ".read": true,
-      ".write": true
+      ".write": true,
+      "visitor_logs": {
+        ".indexOn": ["lastSeenAt"]
+      },
+      "devices": {
+        ".indexOn": ["lastSeenAt", "banned", "rw"]
+      }
     }
   }
 }

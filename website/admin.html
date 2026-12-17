@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin Panel SIWARNA — Desa Sawarna</title>
+  <link rel="icon" type="image/svg+xml" href="/assets/logo-siwarna.svg">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/admin.css">
+  <script src="/admin.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#admin-main">Lewati ke konten admin</a>
+
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a class="brand-link" href="/" aria-label="Kembali ke Portal SIWARNA">
+        <span class="brand-logo-wrap">
+          <img src="/assets/logo-siwarna.svg" alt="Logo SIWARNA" width="36" height="36">
+        </span>
+        <span class="brand-text">
+          <span class="brand-title">SIWARNA Admin</span>
+          <span class="brand-subtitle">KKN Kelompok 41 • Desa Sawarna</span>
+        </span>
+      </a>
+
+      <div class="nav-actions">
+        <button type="button" id="btnThemeMode" class="btn-theme-cycle" aria-label="Ubah tema tampilan">
+          <span id="tvThemeModeLabel">Tema: Sistem</span>
+        </button>
+        <a class="btn-secondary-guide admin-back-home" href="/">← Portal Warga</a>
+        <button type="button" id="btnAdminLogout" class="btn-admin-logout" hidden>Keluar</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="admin-main" class="admin-main container">
+    <!-- STATUS PEMUATAN AWAL -->
+    <section id="adminAuthChecking" class="admin-loading-box" aria-live="polite">
+      <p>Memeriksa sesi admin SIWARNA...</p>
+    </section>
+
+    <!-- 1. LAYAR LOGIN ADMIN -->
+    <section id="adminLoginSection" class="admin-login-wrap" hidden>
+      <div class="admin-login-card">
+        <span class="section-eyebrow">Akses Pengurus &amp; KKN 41</span>
+        <h1 class="admin-login-title">Masuk Panel Admin SIWARNA</h1>
+        <p class="admin-login-desc">
+          Kelola pemantauan pengunjung website, total unduhan APK, blokir/ban perangkat, dan terbitkan dialog pembaruan dari GitHub ke aplikasi warga.
+        </p>
+
+        <form id="adminLoginForm" method="post" action="/api/admin-login" novalidate aria-labelledby="loginHeading">
+          <span id="loginHeading" class="visually-hidden">Formulir Login Admin SIWARNA</span>
+
+          <div class="admin-field">
+            <label for="adminUsername">Username Admin <span aria-hidden="true">*</span></label>
+            <input
+              type="text"
+              id="adminUsername"
+              name="username"
+              autocomplete="username"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              enterkeyhint="next"
+              aria-describedby="usernameHint"
+              required>
+            <span id="usernameHint" class="admin-field-hint">Masukkan username pengelola yang dikonfigurasi di server Vercel.</span>
+          </div>
+
+          <div class="admin-field">
+            <div class="admin-label-row">
+              <label for="adminPassword">Kata Sandi <span aria-hidden="true">*</span></label>
+              <button type="button" id="btnTogglePassword" class="btn-toggle-pw" aria-pressed="false" aria-controls="adminPassword">Tampilkan</button>
+            </div>
+            <input
+              type="password"
+              id="adminPassword"
+              name="password"
+              autocomplete="current-password"
+              enterkeyhint="done"
+              required>
+          </div>
+
+          <div id="adminLoginStatus" class="admin-status-msg" role="status" aria-live="polite" hidden></div>
+
+          <button type="submit" id="btnLoginSubmit" class="btn-primary-download admin-submit-btn">Masuk ke Panel Admin</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 2. DASHBOARD ADMIN -->
+    <section id="adminDashboardSection" class="admin-dashboard" hidden aria-label="Dasbor Kontrol SIWARNA">
+      <div class="admin-topbar-row">
+        <div>
+          <h1 class="admin-dash-title">Dasbor Kontrol SIWARNA</h1>
+          <p class="admin-dash-sub">
+            Login sebagai <strong id="tvAdminIdentity">admin</strong> • Terhubung ke Firebase RTDB <code>chatme-4fb9a</code>
+          </p>
+        </div>
+        <button type="button" id="btnRefreshDashboard" class="btn-secondary-guide">Segarkan Data</button>
+      </div>
+
+      <div id="adminActionToast" class="admin-toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- KARTU RINGKASAN STATISTIK -->
+      <div class="admin-kpi-grid" aria-label="Ringkasan statistik portal dan aplikasi">
+        <article class="admin-kpi-card">
+          <span class="kpi-label">Total Kunjungan Web</span>
+          <strong id="kpiTotalVisits" class="kpi-value">0</strong>
+          <span id="kpiUniqueVisitors" class="kpi-sub">0 pengunjung unik</span>
+        </article>
+        <article class="admin-kpi-card">
+          <span class="kpi-label">Total Unduhan APK</span>
+          <strong id="kpiTotalDownloads" class="kpi-value">0</strong>
+          <span id="kpiLastDownload" class="kpi-sub">Belum ada unduhan</span>
+        </article>
+        <article class="admin-kpi-card">
+          <span class="kpi-label">Perangkat Aplikasi</span>
+          <strong id="kpiTotalDevices" class="kpi-value">0</strong>
+          <span id="kpiBannedDevices" class="kpi-sub">0 perangkat diblokir</span>
+        </article>
+        <article class="admin-kpi-card">
+          <span class="kpi-label">Versi Update Aktif</span>
+          <strong id="kpiActiveUpdate" class="kpi-value">v1.9.8</strong>
+          <span id="kpiUpdateState" class="kpi-sub">Dialog nonaktif</span>
+        </article>
+      </div>
+
+      <!-- TAB NAVIGASI ADMIN -->
+      <div class="admin-tabs" role="tablist" aria-label="Bagian pengelolaan admin">
+        <button type="button" class="admin-tab-btn admin-tab-active" role="tab" aria-selected="true" aria-controls="tabDevices" id="btnTabDevices" data-admin-tab="tabDevices">Perangkat &amp; Ban</button>
+        <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" aria-controls="tabUpdates" id="btnTabUpdates" data-admin-tab="tabUpdates" tabindex="-1">Update Aplikasi (GitHub)</button>
+        <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" aria-controls="tabVisitors" id="btnTabVisitors" data-admin-tab="tabVisitors" tabindex="-1">Pengunjung &amp; Unduhan</button>
+        <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" aria-controls="tabEmergencies" id="btnTabEmergencies" data-admin-tab="tabEmergencies" tabindex="-1">Pantauan SOS</button>
+      </div>
+
+      <!-- TAB 1: MANAJEMEN PERANGKAT & BAN DEVICE -->
+      <section id="tabDevices" class="admin-panel" role="tabpanel" aria-labelledby="btnTabDevices">
+        <div class="admin-panel-head">
+          <div>
+            <h2>Perangkat Warga Terdaftar</h2>
+            <p>Setiap HP yang membuka aplikasi SIWARNA otomatis tercatat di Firebase. Anda bisa memblokir (ban) perangkat penyalahguna agar tidak bisa mengirim SOS atau membunyikan alarm.</p>
+          </div>
+          <search class="admin-search-box">
+            <label for="deviceSearchInput" class="visually-hidden">Cari nama warga, RT/RW, atau ID perangkat</label>
+            <input type="search" id="deviceSearchInput" placeholder="Cari nama, RT/RW, model HP, atau Device ID..." autocorrect="off" autocapitalize="none" spellcheck="false">
+          </search>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="devicesTableCaption" class="table-wrapper">
+          <table class="admin-table table-devices">
+            <caption id="devicesTableCaption" class="visually-hidden">Daftar perangkat aplikasi SIWARNA</caption>
+            <thead>
+              <tr>
+                <th>Warga &amp; Wilayah</th>
+                <th>Perangkat &amp; Versi APK</th>
+                <th>Device ID</th>
+                <th>Aktivitas Terakhir</th>
+                <th>Status</th>
+                <th>Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="devicesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 2: MANAGE UPDATE DARI GITHUB -> DIALOG APLIKASI -->
+      <section id="tabUpdates" class="admin-panel" role="tabpanel" aria-labelledby="btnTabUpdates" hidden>
+        <div class="admin-update-grid">
+          <div class="admin-subcard">
+            <div class="admin-panel-head">
+              <div>
+                <h2>Rilis Terbaru di GitHub</h2>
+                <p>Terhubung ke <code>victus2442-create/siwarna-desa-sawarna</code></p>
+              </div>
+              <button type="button" id="btnApplyGithubRelease" class="btn-secondary-guide">Salin ke Form Update</button>
+            </div>
+            <div id="githubReleaseSummary" class="github-release-box">
+              Memuat rilis GitHub...
+            </div>
+          </div>
+
+          <div class="admin-subcard">
+            <h2>Pengaturan Dialog Update di Aplikasi</h2>
+            <p class="admin-panel-desc">Saat diaktifkan dan <strong>Version Code</strong> lebih tinggi dari versi yang terpasang di HP warga, aplikasi otomatis menampilkan dialog pembaruan.</p>
+
+            <form id="appUpdateForm" method="post" action="/api/admin-actions" novalidate>
+              <div class="admin-check-row">
+                <input type="checkbox" id="chkUpdateEnabled" name="updateEnabled">
+                <label for="chkUpdateEnabled">Aktifkan dialog pemberitahuan update di aplikasi HP</label>
+              </div>
+
+              <div class="admin-check-row">
+                <input type="checkbox" id="chkForceUpdate" name="forceUpdate">
+                <label for="chkForceUpdate">Wajibkan update (tombol "Nanti" disembunyikan)</label>
+              </div>
+
+              <div class="admin-two-col">
+                <div class="admin-field">
+                  <label for="inpVersionName">Nama Versi (contoh: 1.9.9) <span aria-hidden="true">*</span></label>
+                  <input type="text" id="inpVersionName" name="latestVersionName" required autocorrect="off" autocapitalize="none" spellcheck="false">
+                </div>
+                <div class="admin-field">
+                  <label for="inpVersionCode">Version Code (lebih tinggi dari 49) <span aria-hidden="true">*</span></label>
+                  <input type="text" id="inpVersionCode" name="latestVersionCode" inputmode="numeric" pattern="\d+" required>
+                </div>
+              </div>
+
+              <div class="admin-field">
+                <label for="inpApkUrl">URL File APK Unduhan <span aria-hidden="true">*</span></label>
+                <input type="url" id="inpApkUrl" name="apkUrl" required autocorrect="off" autocapitalize="none" spellcheck="false">
+              </div>
+
+              <div class="admin-field">
+                <label for="inpReleasePageUrl">URL Halaman Release GitHub</label>
+                <input type="url" id="inpReleasePageUrl" name="releasePageUrl" autocorrect="off" autocapitalize="none" spellcheck="false">
+              </div>
+
+              <div class="admin-field">
+                <label for="inpReleaseNotes">Catatan Pembaruan (tampil di dialog HP warga)</label>
+                <textarea id="inpReleaseNotes" name="releaseNotes" rows="4"></textarea>
+              </div>
+
+              <button type="submit" id="btnSaveUpdateConfig" class="btn-primary-download">Simpan &amp; Terbitkan Update</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PENGUNJUNG WEBSITE & TOTAL UNDUHAN -->
+      <section id="tabVisitors" class="admin-panel" role="tabpanel" aria-labelledby="btnTabVisitors" hidden>
+        <div class="admin-panel-head">
+          <div>
+            <h2>Pengunjung Website &amp; Riwayat Unduhan APK</h2>
+            <p>Menampilkan kunjungan portal terbaru dan status apakah pengunjung mengunduh file <code>SIWARNA.apk</code>.</p>
+          </div>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="visitorsTableCaption" class="table-wrapper">
+          <table class="admin-table table-visitors">
+            <caption id="visitorsTableCaption" class="visually-hidden">Daftar pengunjung portal website SIWARNA</caption>
+            <thead>
+              <tr>
+                <th>ID Pengunjung</th>
+                <th>Perangkat / Browser</th>
+                <th>Layar</th>
+                <th>Kunjungan</th>
+                <th>Unduh APK</th>
+                <th>Terakhir Dilihat</th>
+              </tr>
+            </thead>
+            <tbody id="visitorsTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: PANTAUAN SOS AKTIF & SELESAI -->
+      <section id="tabEmergencies" class="admin-panel" role="tabpanel" aria-labelledby="btnTabEmergencies" hidden>
+        <div class="admin-panel-head">
+          <div>
+            <h2>Pantauan Sinyal SOS Warga</h2>
+            <p>Daftar laporan SOS terbaru dari Firebase RTDB. Admin dapat menandai selesai laporan yang nyangkut atau menindak perangkat pengirim.</p>
+          </div>
+        </div>
+
+        <div tabindex="0" role="region" aria-labelledby="emergenciesTableCaption" class="table-wrapper">
+          <table class="admin-table table-emergencies">
+            <caption id="emergenciesTableCaption" class="visually-hidden">Riwayat laporan SOS warga SIWARNA</caption>
+            <thead>
+              <tr>
+                <th>Pelapor &amp; RT/RW</th>
+                <th>Kategori</th>
+                <th>Waktu</th>
+                <th>Status</th>
+                <th>Tindakan</th>
+              </tr>
+            </thead>
+            <tbody id="emergenciesTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <!-- DIALOG BAN DEVICE -->
+  <dialog id="banDeviceDialog" class="admin-dialog" aria-labelledby="banDialogTitle" closedby="any">
+    <h1 id="banDialogTitle" class="admin-dialog-title">Blokir Perangkat Warga?</h1>
+    <p id="banDialogDesc" class="admin-dialog-desc"></p>
+    <div class="admin-field">
+      <label for="inpBanReason">Alasan Pemblokiran (opsional)</label>
+      <input type="text" id="inpBanReason" name="banReason" maxlength="200" placeholder="Contoh: Uji coba SOS palsu berulang">
+    </div>
+    <form method="dialog" class="admin-dialog-actions">
+      <button type="submit" value="cancel" class="btn-secondary-guide" autofocus>Batal</button>
+      <button type="submit" value="confirm" class="btn-primary-download">Blokir Perangkat</button>
+    </form>
+  </dialog>
+
+  <!-- DIALOG KONFIRMASI HAPUS / AKSI DESTRUKTIF -->
+  <dialog id="confirmActionDialog" class="admin-dialog" aria-labelledby="confirmDialogTitle" closedby="any">
+    <h1 id="confirmDialogTitle" class="admin-dialog-title">Konfirmasi Tindakan</h1>
+    <p id="confirmDialogDesc" class="admin-dialog-desc"></p>
+    <form method="dialog" class="admin-dialog-actions">
+      <button type="submit" value="cancel" class="btn-secondary-guide" autofocus>Batal</button>
+      <button type="submit" value="confirm" class="btn-primary-download">Ya, Lanjutkan</button>
+    </form>
+  </dialog>
+</body>
+</html>

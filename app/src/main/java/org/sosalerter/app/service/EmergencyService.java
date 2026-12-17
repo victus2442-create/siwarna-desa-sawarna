@@ -201,6 +201,7 @@ public class EmergencyService extends Service implements SensorEventListener {
     // Firebase Community Monitoring
     private ScheduledExecutorService firebasePollingExecutor;
     private final AtomicBoolean pollInFlight = new AtomicBoolean(false);
+    private final AtomicInteger policyCheckTicks = new AtomicInteger(0);
     private final Set<String> knownIncidentIds = Collections.synchronizedSet(new HashSet<>());
     private ConnectivityManager.NetworkCallback networkCallback;
     private volatile boolean isIncomingAlertActive = false;
@@ -223,6 +224,7 @@ public class EmergencyService extends Service implements SensorEventListener {
                                             String address, String category, double lat, double lon) {}
         default void onIncomingAlertLocationRefined(String incidentId, double lat, double lon, float accuracy) {}
         default void onCloudDeliveryStateChanged(boolean delivered, String statusMessage) {}
+        default void onDeviceBanStateChanged(boolean isBanned, String banReason) {}
     }
 
     public class LocalBinder extends Binder {
@@ -385,6 +387,11 @@ public class EmergencyService extends Service implements SensorEventListener {
             return;
         }
         if (isEmergencyMode) return;
+        if (sessionManager != null && sessionManager.isDeviceBanned()) {
+            isEmergencyTriggerPending = false;
+            Toast.makeText(this, "Akses perangkat dibatasi oleh Admin SIWARNA.", Toast.LENGTH_LONG).show();
+            return;
+        }
         // Cooldown singkat 500ms pasca berhenti agar tombol/guncangan sisa tidak memicu ulang
         if (System.currentTimeMillis() - lastEmergencyStopTime < 500L) {
             isEmergencyTriggerPending = false;
@@ -2349,12 +2356,27 @@ public class EmergencyService extends Service implements SensorEventListener {
         if (firebasePollingExecutor != null) {
             firebasePollingExecutor.shutdownNow();
         }
+        policyCheckTicks.set(0);
+        if (sessionManager != null) {
+            FirebaseHelper.syncDeviceHeartbeat(
+                    sessionManager.getOrCreateDeviceId(this),
+                    FirebaseHelper.buildDeviceHeartbeatPayload(this, sessionManager),
+                    (isBanned, banReason) -> applyDeviceBanStateFromServer(isBanned, banReason)
+            );
+        }
         firebasePollingExecutor = Executors.newSingleThreadScheduledExecutor();
         firebasePollingExecutor.scheduleWithFixedDelay(() -> {
             try {
                 if (sessionManager != null && sessionManager.isFirebaseDataEnabled()) {
                     OfflineResolveQueue.flushPendingQueue(EmergencyService.this);
-                    if (isMonitoring && !isEmergencyMode) {
+                    if (policyCheckTicks.incrementAndGet() >= 10) {
+                        policyCheckTicks.set(0);
+                        FirebaseHelper.fetchDeviceBanStatus(
+                                sessionManager.getOrCreateDeviceId(EmergencyService.this),
+                                (isBanned, banReason) -> applyDeviceBanStateFromServer(isBanned, banReason)
+                        );
+                    }
+                    if (isMonitoring && !isEmergencyMode && !sessionManager.isDeviceBanned()) {
                         checkIncomingFirebaseEmergencies();
                     }
                 }
@@ -2362,6 +2384,24 @@ public class EmergencyService extends Service implements SensorEventListener {
                 Log.w(TAG, "Polling cycle error: " + t.getMessage());
             }
         }, 200L, 2500L, TimeUnit.MILLISECONDS);
+    }
+
+    private void applyDeviceBanStateFromServer(boolean isBanned, String banReason) {
+        if (sessionManager == null) return;
+        boolean changed = (sessionManager.isDeviceBanned() != isBanned)
+                || (isBanned && !java.util.Objects.equals(sessionManager.getDeviceBanReason(), banReason != null ? banReason : ""));
+        sessionManager.setDeviceBanned(isBanned, banReason);
+        if (isBanned) {
+            if (isIncomingAlertActive) {
+                handler.post(this::stopIncomingAlert);
+            }
+            if (isEmergencyMode) {
+                handler.post(() -> stopEmergency());
+            }
+        }
+        if (changed && listener != null) {
+            listener.onDeviceBanStateChanged(isBanned, banReason);
+        }
     }
 
     private void stopFirebaseCommunityPolling() {

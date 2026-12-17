@@ -42,6 +42,10 @@ public class SessionManager {
     private static final String KEY_WIDGET_EMERGENCY_ACTIVE = "widgetEmergencyActive";
     private static final String KEY_WIDGET_ARMED_UNTIL_MS = "widgetArmedUntilMs";
     private static final String KEY_PREFERRED_MAP_LAYER = "preferredMapLayerV3";
+    private static final String KEY_DEVICE_BANNED = "deviceBanned";
+    private static final String KEY_DEVICE_BAN_REASON = "deviceBanReason";
+    private static final String KEY_LAST_UPDATE_CHECK_MS = "lastUpdateCheckMs";
+    private static final String KEY_DISMISSED_UPDATE_CODE = "dismissedUpdateCode";
 
     private SharedPreferences prefs;
     private SharedPreferences.Editor editor;
@@ -420,5 +424,37 @@ public class SessionManager {
         }
         editor.putString(KEY_HANDLED_INCIDENT_IDS, android.text.TextUtils.join("|", set));
         editor.apply();
+    }
+
+    public void setDeviceBanned(boolean banned, String reason) {
+        editor.putBoolean(KEY_DEVICE_BANNED, banned);
+        editor.putString(KEY_DEVICE_BAN_REASON, reason != null ? reason.trim() : "");
+        editor.apply();
+    }
+
+    public boolean isDeviceBanned() {
+        return prefs.getBoolean(KEY_DEVICE_BANNED, false);
+    }
+
+    public String getDeviceBanReason() {
+        return prefs.getString(KEY_DEVICE_BAN_REASON, "");
+    }
+
+    public void setLastUpdateCheckMs(long tsMs) {
+        editor.putLong(KEY_LAST_UPDATE_CHECK_MS, tsMs);
+        editor.apply();
+    }
+
+    public long getLastUpdateCheckMs() {
+        return prefs.getLong(KEY_LAST_UPDATE_CHECK_MS, 0L);
+    }
+
+    public void setDismissedUpdateVersionCode(int versionCode) {
+        editor.putInt(KEY_DISMISSED_UPDATE_CODE, versionCode);
+        editor.apply();
+    }
+
+    public int getDismissedUpdateVersionCode() {
+        return prefs.getInt(KEY_DISMISSED_UPDATE_CODE, 0);
     }
 }

@@ -70,6 +70,77 @@ public class FirebaseHelper {
         void onResult(boolean isConnected, long responseTimeMs, String message);
     }
 
+    public interface DevicePolicyCallback {
+        void onPolicyChecked(boolean isBanned, String banReason);
+        default void onError(Exception e) {}
+    }
+
+    public interface AppUpdateCallback {
+        void onUpdateConfigLoaded(boolean updateEnabled,
+                                  boolean forceUpdate,
+                                  int latestVersionCode,
+                                  String latestVersionName,
+                                  String apkUrl,
+                                  String releasePageUrl,
+                                  String releaseNotes);
+        default void onError(Exception e) {}
+    }
+
+    public static String sanitizeFirebaseKey(String rawKey) {
+        if (rawKey == null) return "";
+        return rawKey.trim().replaceAll("[.#$\\[\\]/\\s]+", "_");
+    }
+
+    public static int getAppVersionCode(android.content.Context context) {
+        try {
+            android.content.pm.PackageInfo pInfo = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0);
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                return (int) pInfo.getLongVersionCode();
+            }
+            @SuppressWarnings("deprecation")
+            int legacyCode = pInfo.versionCode;
+            return legacyCode;
+        } catch (Exception e) {
+            return 49;
+        }
+    }
+
+    public static String getAppVersionName(android.content.Context context) {
+        try {
+            android.content.pm.PackageInfo pInfo = context.getPackageManager()
+                    .getPackageInfo(context.getPackageName(), 0);
+            return pInfo.versionName != null ? pInfo.versionName : "1.9.8";
+        } catch (Exception e) {
+            return "1.9.8";
+        }
+    }
+
+    public static JSONObject buildDeviceHeartbeatPayload(android.content.Context context,
+                                                         org.sosalerter.app.SessionManager session) {
+        JSONObject obj = new JSONObject();
+        try {
+            String manufacturer = android.os.Build.MANUFACTURER != null ? android.os.Build.MANUFACTURER.trim() : "";
+            String model = android.os.Build.MODEL != null ? android.os.Build.MODEL.trim() : "";
+            String deviceModel = model.toLowerCase(Locale.ROOT).startsWith(manufacturer.toLowerCase(Locale.ROOT))
+                    ? model
+                    : (manufacturer + " " + model).trim();
+
+            obj.put("deviceId", sanitizeFirebaseKey(session.getOrCreateDeviceId(context)));
+            obj.put("userName", session.getUserName());
+            obj.put("userPhone", session.getUserPhone());
+            obj.put("rt", normalizeTwoDigitCode(session.getUserRt()));
+            obj.put("rw", normalizeTwoDigitCode(session.getUserRw()));
+            obj.put("desa", session.getUserDesa());
+            obj.put("role", session.getUserRole());
+            obj.put("appVersionCode", getAppVersionCode(context));
+            obj.put("appVersionName", getAppVersionName(context));
+            obj.put("deviceModel", deviceModel);
+            obj.put("androidSdk", android.os.Build.VERSION.SDK_INT);
+        } catch (Exception ignored) {}
+        return obj;
+    }
+
     /**
      * Menstandarkan penulisan angka RT/RW menjadi 2 digit ("1" -> "01", "RT 02" -> "02")
      * agar penulisan berbeda dari warga tetap cocok persis di wilayah RT/RW yang sama.
@@ -637,6 +708,102 @@ public class FirebaseHelper {
                 final JSONObject finalItem = item;
                 if (callback != null) {
                     MAIN_HANDLER.post(() -> callback.onData(finalItem));
+                }
+            } catch (Exception e) {
+                if (callback != null) {
+                    MAIN_HANDLER.post(() -> callback.onError(e));
+                }
+            }
+        });
+    }
+
+    /**
+     * Mendaftarkan/memperbarui status perangkat ke /users/devices/{deviceId} menggunakan PATCH
+     * agar tidak menimpa status ban yang ditetapkan admin, lalu membaca status ban terbaru.
+     */
+    public static void syncDeviceHeartbeat(String rawDeviceId, JSONObject devicePatch, DevicePolicyCallback callback) {
+        String safeKey = sanitizeFirebaseKey(rawDeviceId);
+        if (safeKey.isEmpty() || devicePatch == null) return;
+        executor.execute(() -> {
+            try {
+                devicePatch.put("deviceId", safeKey);
+                devicePatch.put("lastSeenAt", System.currentTimeMillis());
+                String nodeUrl = FIREBASE_BASE_URL + "/users/devices/" + URLEncoder.encode(safeKey, "UTF-8") + ".json";
+                executePatchHttp(nodeUrl, devicePatch, 5500);
+                readDeviceBanNode(safeKey, callback);
+            } catch (Exception e) {
+                if (callback != null) {
+                    MAIN_HANDLER.post(() -> callback.onError(e));
+                }
+            }
+        });
+    }
+
+    /**
+     * Memeriksa status pemblokiran perangkat oleh admin pada node /users/devices/{deviceId}.
+     */
+    public static void fetchDeviceBanStatus(String rawDeviceId, DevicePolicyCallback callback) {
+        String safeKey = sanitizeFirebaseKey(rawDeviceId);
+        if (safeKey.isEmpty()) return;
+        executor.execute(() -> {
+            try {
+                readDeviceBanNode(safeKey, callback);
+            } catch (Exception e) {
+                if (callback != null) {
+                    MAIN_HANDLER.post(() -> callback.onError(e));
+                }
+            }
+        });
+    }
+
+    private static void readDeviceBanNode(String safeKey, DevicePolicyCallback callback) throws Exception {
+        String encodedKey = URLEncoder.encode(safeKey, "UTF-8");
+        String bannedRaw = getJsonString(FIREBASE_BASE_URL + "/users/devices/" + encodedKey + "/banned.json", 4500);
+        boolean isBanned = "true".equalsIgnoreCase(bannedRaw.trim());
+        String reason = "";
+        if (isBanned) {
+            try {
+                String rawNode = getJsonString(FIREBASE_BASE_URL + "/users/devices/" + encodedKey + ".json", 4500);
+                if (!rawNode.isEmpty() && rawNode.startsWith("{")) {
+                    JSONObject obj = new JSONObject(rawNode);
+                    reason = obj.optString("banReason", "").trim();
+                }
+            } catch (Exception ignored) {}
+        }
+        final String finalReason = reason;
+        if (callback != null) {
+            MAIN_HANDLER.post(() -> callback.onPolicyChecked(isBanned, finalReason));
+        }
+    }
+
+    /**
+     * Mengambil konfigurasi pembaruan aplikasi yang diterbitkan Admin dari /users/app_update.json.
+     */
+    public static void fetchAppUpdateConfig(AppUpdateCallback callback) {
+        executor.execute(() -> {
+            try {
+                String raw = getJsonString(FIREBASE_BASE_URL + "/users/app_update.json", 5500);
+                if (raw.isEmpty() || "null".equals(raw) || !raw.startsWith("{")) {
+                    return;
+                }
+                JSONObject obj = new JSONObject(raw);
+                boolean updateEnabled = obj.optBoolean("updateEnabled", false);
+                boolean forceUpdate = obj.optBoolean("forceUpdate", false);
+                int latestVersionCode = obj.optInt("latestVersionCode", 0);
+                String latestVersionName = obj.optString("latestVersionName", "").trim();
+                String apkUrl = obj.optString("apkUrl", "").trim();
+                String releasePageUrl = obj.optString("releasePageUrl", "").trim();
+                String releaseNotes = obj.optString("releaseNotes", "").trim();
+                if (callback != null) {
+                    MAIN_HANDLER.post(() -> callback.onUpdateConfigLoaded(
+                            updateEnabled,
+                            forceUpdate,
+                            latestVersionCode,
+                            latestVersionName,
+                            apkUrl,
+                            releasePageUrl,
+                            releaseNotes
+                    ));
                 }
             } catch (Exception e) {
                 if (callback != null) {

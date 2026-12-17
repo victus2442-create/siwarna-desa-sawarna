@@ -171,6 +171,8 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
     private double latestIncomingLon = 0.0;
     private float latestIncomingAcc = 0f;
     private androidx.appcompat.app.AlertDialog activeIncomingAlertDialog;
+    private androidx.appcompat.app.AlertDialog activeBanDialog;
+    private androidx.appcompat.app.AlertDialog activeUpdateDialog;
     private long lastSosClickTime = 0L;
     private long lastShortTapHintTime = 0L;
     private boolean isActivityResumed = false;
@@ -1538,6 +1540,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         updateDeviceLockSettingsUi();
         ensureMonitoringServiceConnected();
         syncServiceSettings();
+        syncDevicePolicyAndUpdateCheck(false);
         if (isBound && emergencyService != null) {
             emergencyService.triggerImmediateCommunityPoll();
         }
@@ -1604,6 +1607,10 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
 
     private void triggerSosWithOptionalDeviceLock(String triggerSource) {
         if (isEmergencyActive) return;
+        if (sessionManager != null && sessionManager.isDeviceBanned()) {
+            showBannedDeviceDialog(sessionManager.getDeviceBanReason());
+            return;
+        }
         if (sessionManager != null
                 && sessionManager.isDeviceLockEnabled()
                 && DeviceLockHelper.isDeviceSecure(this)) {
@@ -2079,6 +2086,140 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                 tvActiveStats.setText(latestCloudDeliveryStatus);
             }
         });
+    }
+
+    @Override
+    public void onDeviceBanStateChanged(boolean isBanned, String banReason) {
+        runOnUiThread(() -> {
+            if (isBanned) {
+                showBannedDeviceDialog(banReason);
+            } else {
+                dismissBannedDeviceDialog();
+                Toast.makeText(MainActivity.this, "Akses perangkat telah diaktifkan kembali oleh Admin.", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void syncDevicePolicyAndUpdateCheck(boolean forceUpdateCheck) {
+        if (sessionManager == null) return;
+        if (sessionManager.isDeviceBanned()) {
+            showBannedDeviceDialog(sessionManager.getDeviceBanReason());
+        }
+        FirebaseHelper.syncDeviceHeartbeat(
+                sessionManager.getOrCreateDeviceId(this),
+                FirebaseHelper.buildDeviceHeartbeatPayload(this, sessionManager),
+                new FirebaseHelper.DevicePolicyCallback() {
+                    @Override
+                    public void onPolicyChecked(boolean isBanned, String banReason) {
+                        sessionManager.setDeviceBanned(isBanned, banReason);
+                        if (isBanned) {
+                            showBannedDeviceDialog(banReason);
+                        } else {
+                            dismissBannedDeviceDialog();
+                        }
+                    }
+                }
+        );
+
+        long now = System.currentTimeMillis();
+        if (!forceUpdateCheck && (now - sessionManager.getLastUpdateCheckMs()) < 180_000L) {
+            return;
+        }
+        sessionManager.setLastUpdateCheckMs(now);
+        FirebaseHelper.fetchAppUpdateConfig((updateEnabled, forceUpdate, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes) -> {
+            int currentCode = FirebaseHelper.getAppVersionCode(MainActivity.this);
+            if (!updateEnabled || latestVersionCode <= currentCode) return;
+            if (!forceUpdate && sessionManager.getDismissedUpdateVersionCode() == latestVersionCode) return;
+            showAppUpdateDialog(forceUpdate, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes);
+        });
+    }
+
+    private void dismissBannedDeviceDialog() {
+        if (activeBanDialog != null && activeBanDialog.isShowing()) {
+            try {
+                activeBanDialog.dismiss();
+            } catch (Exception ignored) {}
+            activeBanDialog = null;
+        }
+    }
+
+    private void showBannedDeviceDialog(String banReason) {
+        if (isFinishing() || isDestroyed()) return;
+        if (activeBanDialog != null && activeBanDialog.isShowing()) return;
+        String cleanReason = (banReason != null && !banReason.trim().isEmpty())
+                ? ("\n\nAlasan dari Admin:\n" + banReason.trim())
+                : "";
+        activeBanDialog = new MaterialAlertDialogBuilder(this)
+                .setTitle("Akses Perangkat Dibatasi")
+                .setMessage("Perangkat Anda dinonaktifkan sementara oleh Admin SIWARNA Desa Sawarna sehingga fitur SOS dan alarm tidak dapat digunakan." + cleanReason)
+                .setCancelable(false)
+                .setPositiveButton("Periksa Ulang Status", (dialog, which) -> {
+                    dialog.dismiss();
+                    activeBanDialog = null;
+                    FirebaseHelper.fetchDeviceBanStatus(
+                            sessionManager.getOrCreateDeviceId(MainActivity.this),
+                            (isBanned, newReason) -> {
+                                sessionManager.setDeviceBanned(isBanned, newReason);
+                                if (isBanned) {
+                                    showBannedDeviceDialog(newReason);
+                                } else {
+                                    Toast.makeText(MainActivity.this, "Akses perangkat kembali aktif.", Toast.LENGTH_SHORT).show();
+                                }
+                            }
+                    );
+                })
+                .setNegativeButton("Keluar", (dialog, which) -> {
+                    dialog.dismiss();
+                    activeBanDialog = null;
+                    finishAffinity();
+                })
+                .show();
+    }
+
+    private void showAppUpdateDialog(boolean forceUpdate,
+                                     int latestVersionCode,
+                                     String latestVersionName,
+                                     String apkUrl,
+                                     String releasePageUrl,
+                                     String releaseNotes) {
+        if (isFinishing() || isDestroyed()) return;
+        if (activeUpdateDialog != null && activeUpdateDialog.isShowing()) return;
+        String targetUrl = !apkUrl.isEmpty()
+                ? apkUrl
+                : (!releasePageUrl.isEmpty() ? releasePageUrl : "https://siwarna-desa-sawarna.vercel.app");
+        String verLabel = !latestVersionName.isEmpty() ? latestVersionName : ("Build " + latestVersionCode);
+        StringBuilder msg = new StringBuilder();
+        msg.append("Versi terbaru aplikasi SIWARNA (").append(verLabel).append(") sudah tersedia untuk diunduh.");
+        if (!releaseNotes.isEmpty()) {
+            msg.append("\n\nCatatan Pembaruan:\n").append(releaseNotes);
+        }
+
+        MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
+                .setTitle("Pembaruan SIWARNA Tersedia")
+                .setMessage(msg.toString())
+                .setCancelable(!forceUpdate)
+                .setPositiveButton("Unduh Update Sekarang", (dialog, which) -> {
+                    try {
+                        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(targetUrl));
+                        startActivity(browserIntent);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, "Gagal membuka tautan pembaruan.", Toast.LENGTH_SHORT).show();
+                    }
+                    activeUpdateDialog = null;
+                    if (forceUpdate) {
+                        showAppUpdateDialog(true, latestVersionCode, latestVersionName, apkUrl, releasePageUrl, releaseNotes);
+                    }
+                });
+        if (!forceUpdate) {
+            builder.setNegativeButton("Nanti", (dialog, which) -> {
+                sessionManager.setDismissedUpdateVersionCode(latestVersionCode);
+                activeUpdateDialog = null;
+                dialog.dismiss();
+            });
+        }
+        try {
+            activeUpdateDialog = builder.show();
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -2623,6 +2764,13 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                 activeIncomingAlertDialog.dismiss();
             } catch (Exception ignored) {}
             activeIncomingAlertDialog = null;
+        }
+        dismissBannedDeviceDialog();
+        if (activeUpdateDialog != null && activeUpdateDialog.isShowing()) {
+            try {
+                activeUpdateDialog.dismiss();
+            } catch (Exception ignored) {}
+            activeUpdateDialog = null;
         }
         super.onDestroy();
         if (isBound) {

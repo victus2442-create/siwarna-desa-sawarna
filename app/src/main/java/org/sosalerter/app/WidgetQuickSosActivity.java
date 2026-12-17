@@ -96,6 +96,14 @@ public class WidgetQuickSosActivity extends AppCompatActivity {
             return;
         }
 
+        // 3B. Blokir kirim SOS bila perangkat diban oleh Admin SIWARNA
+        if (sessionManager.isDeviceBanned()) {
+            SiwarnaWidgetUpdater.updateAllWidgets(this);
+            Toast.makeText(this, "Akses perangkat dibatasi oleh Admin SIWARNA.", Toast.LENGTH_LONG).show();
+            finishSilently();
+            return;
+        }
+
         // 4. Jika darurat sudah aktif dan tombol SOS terklik ganda, abaikan agar tidak membatalkan SOS sendiri!
         if (sessionManager.isWidgetEmergencyActive()) {
             SiwarnaWidgetUpdater.updateAllWidgets(this);

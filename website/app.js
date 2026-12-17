@@ -1387,8 +1387,77 @@
     scheduleDrawLine();
   }
 
+  function initVisitorAndDownloadTracking() {
+    var VISITOR_KEY = 'siwarna_visitor_id_v1';
+    var SESSION_VISIT_KEY = 'siwarna_visit_logged_v1';
+
+    function getVisitorId() {
+      try {
+        var existing = window.localStorage.getItem(VISITOR_KEY);
+        if (existing && /^[a-zA-Z0-9_-]{8,48}$/.test(existing)) return existing;
+        var rand = 'v_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        window.localStorage.setItem(VISITOR_KEY, rand);
+        return rand;
+      } catch (_) {
+        return 'v_' + Date.now().toString(36) + '_anon';
+      }
+    }
+
+    function sendTrack(payload) {
+      var json = JSON.stringify(payload);
+      try {
+        if (navigator.sendBeacon) {
+          var blob = new Blob([json], { type: 'application/json' });
+          if (navigator.sendBeacon('/api/track', blob)) return;
+        }
+      } catch (_) {}
+      if (typeof window.fetch === 'function') {
+        window.fetch('/api/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: json,
+          keepalive: true
+        }).catch(function () {});
+      }
+    }
+
+    var visitorId = getVisitorId();
+    var screenSize = (window.screen && window.screen.width && window.screen.height)
+      ? (window.screen.width + 'x' + window.screen.height)
+      : '';
+
+    var alreadySent = false;
+    try {
+      alreadySent = window.sessionStorage.getItem(SESSION_VISIT_KEY) === '1';
+    } catch (_) {}
+
+    if (!alreadySent) {
+      try {
+        window.sessionStorage.setItem(SESSION_VISIT_KEY, '1');
+      } catch (_) {}
+      sendTrack({
+        type: 'visit',
+        visitorId: visitorId,
+        screen: screenSize,
+        path: window.location.pathname || '/'
+      });
+    }
+
+    document.querySelectorAll('a[href="/SIWARNA.apk"]').forEach(function (linkEl) {
+      linkEl.addEventListener('click', function () {
+        sendTrack({
+          type: 'download',
+          visitorId: visitorId,
+          screen: screenSize,
+          version: '1.9.8'
+        });
+      });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemeSwitcher();
     initInteractivePhoneDemo();
+    initVisitorAndDownloadTracking();
   });
 })();
