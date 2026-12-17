@@ -1,10 +1,38 @@
-const { sanitizeKey, rtdbPatch, rtdbDelete } = require('./_lib/firebase');
+const { sanitizeKey, rtdbGet, rtdbQuery, rtdbPatch, rtdbDelete } = require('./_lib/firebase');
 const { readAuthenticatedAdmin, verifySameOriginPost, readJsonBody, setNoStoreJsonHeaders } = require('./_lib/auth');
 
 function isAllowedSafeUrl(urlStr) {
   if (!urlStr) return true;
   if (urlStr.startsWith('/')) return true;
   return /^https:\/\/[a-z0-9.-]+/i.test(urlStr);
+}
+
+async function resolveEmergencyRecordIfExists(nodeKey, patch) {
+  if (!nodeKey) return false;
+  const existing = await rtdbGet(`emergencies/${encodeURIComponent(nodeKey)}`).catch(() => null);
+  if (!existing || typeof existing !== 'object') return false;
+  await rtdbPatch(`emergencies/${encodeURIComponent(nodeKey)}`, patch);
+  return existing;
+}
+
+async function stopActiveEmergenciesForUser(safeUserId, patch) {
+  if (!safeUserId) return 0;
+  const query = `orderBy=${encodeURIComponent('"userId"')}&equalTo=${encodeURIComponent('"' + safeUserId + '"')}`;
+  const rawMatches = await rtdbQuery('emergencies', query).catch(() => null);
+  if (!rawMatches || typeof rawMatches !== 'object') return 0;
+
+  let stoppedCount = 0;
+  const tasks = [];
+  for (const key of Object.keys(rawMatches)) {
+    const item = rawMatches[key];
+    if (!item || typeof item !== 'object') continue;
+    if (String(item.status || '').toLowerCase() === 'aktif') {
+      stoppedCount += 1;
+      tasks.push(rtdbPatch(`emergencies/${encodeURIComponent(key)}`, patch).catch(() => null));
+    }
+  }
+  await Promise.all(tasks);
+  return stoppedCount;
 }
 
 module.exports = async function handler(req, res) {
@@ -75,10 +103,51 @@ module.exports = async function handler(req, res) {
         return;
       }
       const cleanId = pushId.replace(/^desa_/, '');
-      const patch = { status: 'selesai', resolvedAt: now, resolvedByAdmin: adminName };
-      await rtdbPatch(`emergencies/${encodeURIComponent(cleanId)}`, patch);
-      await rtdbPatch(`emergencies/${encodeURIComponent('desa_' + cleanId)}`, patch).catch(() => null);
-      res.status(200).json({ ok: true, action, incidentKey: cleanId });
+      const patch = {
+        status: 'selesai',
+        resolvedAt: now,
+        resolvedByAdmin: adminName,
+        stoppedByAdmin: true
+      };
+      const [primaryNode, desaNode] = await Promise.all([
+        resolveEmergencyRecordIfExists(cleanId, patch),
+        resolveEmergencyRecordIfExists('desa_' + cleanId, patch)
+      ]);
+      const targetUserId = sanitizeKey(
+        body.userId || (primaryNode && primaryNode.userId) || (desaNode && desaNode.userId) || ''
+      );
+      if (targetUserId && targetUserId !== '_diag_probe_') {
+        await Promise.all([
+          stopActiveEmergenciesForUser(targetUserId, patch),
+          rtdbPatch(`users/devices/${encodeURIComponent(targetUserId)}`, {
+            sosStoppedAt: now,
+            sosStoppedByAdmin: adminName
+          }).catch(() => null)
+        ]);
+      }
+      res.status(200).json({ ok: true, action, incidentKey: cleanId, userId: targetUserId });
+      return;
+    }
+
+    if (action === 'stop_user_sos') {
+      const safeId = sanitizeKey(body.deviceId);
+      if (!safeId) {
+        res.status(400).json({ ok: false, error: 'ID perangkat tidak valid.' });
+        return;
+      }
+      const patch = {
+        status: 'selesai',
+        resolvedAt: now,
+        resolvedByAdmin: adminName,
+        stoppedByAdmin: true
+      };
+      const stoppedCount = await stopActiveEmergenciesForUser(safeId, patch);
+      await rtdbPatch(`users/devices/${encodeURIComponent(safeId)}`, {
+        deviceId: safeId,
+        sosStoppedAt: now,
+        sosStoppedByAdmin: adminName
+      });
+      res.status(200).json({ ok: true, action, deviceId: safeId, stoppedCount });
       return;
     }
 

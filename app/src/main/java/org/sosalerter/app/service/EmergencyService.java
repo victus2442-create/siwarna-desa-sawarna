@@ -112,6 +112,7 @@ public class EmergencyService extends Service implements SensorEventListener {
     private volatile boolean isEmergencyTriggerPending = false;
     private final AtomicLong activeEmergencyToken = new AtomicLong(0);
     private long lastEmergencyStopTime = 0L;
+    private volatile long lastHandledAdminSosStopAt = 0L;
 
     // Configurations
     private volatile boolean isLoudMode = true;
@@ -225,6 +226,7 @@ public class EmergencyService extends Service implements SensorEventListener {
         default void onIncomingAlertLocationRefined(String incidentId, double lat, double lon, float accuracy) {}
         default void onCloudDeliveryStateChanged(boolean delivered, String statusMessage) {}
         default void onDeviceBanStateChanged(boolean isBanned, String banReason) {}
+        default void onEmergencyStoppedByAdmin(String adminName) {}
     }
 
     public class LocalBinder extends Binder {
@@ -450,6 +452,9 @@ public class EmergencyService extends Service implements SensorEventListener {
 
         // Panaskan & kunci GPS presisi tinggi seketika
         warmUpPreciseLocation();
+        if (firebasePollingExecutor == null) {
+            startFirebaseCommunityPolling();
+        }
 
         // Aktifkan sirine tunggal, getar, dan senter (bila mode bersuara)
         if (isLoudMode) {
@@ -515,8 +520,12 @@ public class EmergencyService extends Service implements SensorEventListener {
     }
 
     public void stopEmergency() {
+        stopEmergencyInternal(false, "");
+    }
+
+    private void stopEmergencyInternal(boolean stoppedByAdmin, String adminName) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
-            handler.post(this::stopEmergency);
+            handler.post(() -> stopEmergencyInternal(stoppedByAdmin, adminName));
             return;
         }
         if (!isEmergencyMode && !isIncomingAlertActive) return;
@@ -576,16 +585,22 @@ public class EmergencyService extends Service implements SensorEventListener {
                         repository.updateSession(session);
                     }
                 });
-                sendSafeSMS(endedSessionId);
+                if (!stoppedByAdmin) {
+                    sendSafeSMS(endedSessionId);
+                }
             }
 
-            // Selesaikan status darurat melalui antrean permanen OfflineResolveQueue (tahan sinyal buruk/putus!)
-            if (!finalFbKey.isEmpty()) {
+            // Selesaikan status darurat di server jika pengguna sendiri yang mengakhiri
+            if (!stoppedByAdmin) {
+                if (!finalFbKey.isEmpty()) {
+                    sessionManager.setActiveFirebaseId("");
+                    OfflineResolveQueue.enqueueAndFlush(this, finalFbKey, duration, endTime);
+                    Log.d(TAG, "Status SOS dijadwalkan selesai (offline-safe) untuk key: " + finalFbKey);
+                } else if (endedSessionId != -1 && sessionManager.isFirebaseDataEnabled()) {
+                    pendingEndedDurations.put(endedSessionId, duration);
+                }
+            } else {
                 sessionManager.setActiveFirebaseId("");
-                OfflineResolveQueue.enqueueAndFlush(this, finalFbKey, duration, endTime);
-                Log.d(TAG, "Status SOS dijadwalkan selesai (offline-safe) untuk key: " + finalFbKey);
-            } else if (endedSessionId != -1 && sessionManager.isFirebaseDataEnabled()) {
-                pendingEndedDurations.put(endedSessionId, duration);
             }
         }
 
@@ -622,6 +637,12 @@ public class EmergencyService extends Service implements SensorEventListener {
 
         if (listener != null) {
             listener.onEmergencyStateChanged(false, false);
+            if (stoppedByAdmin) {
+                listener.onEmergencyStoppedByAdmin(adminName);
+            }
+        }
+        if (stoppedByAdmin) {
+            android.widget.Toast.makeText(this, "Sinyal SOS Anda dihentikan oleh Admin Desa Sawarna.", android.widget.Toast.LENGTH_LONG).show();
         }
 
         syncServiceState();
@@ -2380,12 +2401,42 @@ public class EmergencyService extends Service implements SensorEventListener {
         firebasePollingExecutor.scheduleWithFixedDelay(() -> {
             try {
                 if (sessionManager != null) {
-                    if (policyCheckTicks.incrementAndGet() >= 2) {
+                    boolean emergencyOngoing = isEmergencyMode || isEmergencyTriggerPending;
+                    if (emergencyOngoing || policyCheckTicks.incrementAndGet() >= 2) {
                         policyCheckTicks.set(0);
                         FirebaseHelper.fetchDeviceBanStatus(
                                 sessionManager.getOrCreateDeviceId(EmergencyService.this),
-                                (isBanned, banReason) -> applyDeviceBanStateFromServer(isBanned, banReason)
+                                new FirebaseHelper.DevicePolicyCallback() {
+                                    @Override
+                                    public void onPolicyChecked(boolean isBanned, String banReason) {
+                                        applyDeviceBanStateFromServer(isBanned, banReason);
+                                    }
+
+                                    @Override
+                                    public void onSosForceStopped(long sosStoppedAt, String stoppedByAdmin) {
+                                        applyAdminForceStopSos(sosStoppedAt, stoppedByAdmin);
+                                    }
+                                }
                         );
+                    }
+                    if (isEmergencyMode && !currentSessionFirebaseKey.isEmpty()) {
+                        FirebaseHelper.fetchEmergencyByKey(currentSessionFirebaseKey, new FirebaseHelper.FetchSingleCallback() {
+                            @Override
+                            public void onData(JSONObject item) {
+                                if (item != null && "selesai".equalsIgnoreCase(item.optString("status", ""))) {
+                                    String byAdmin = item.optString("resolvedByAdmin", "").trim();
+                                    if (item.optBoolean("stoppedByAdmin", false) || !byAdmin.isEmpty()) {
+                                        applyAdminForceStopSos(
+                                                item.optLong("resolvedAt", System.currentTimeMillis()),
+                                                byAdmin.isEmpty() ? "Admin" : byAdmin
+                                        );
+                                    }
+                                }
+                            }
+
+                            @Override
+                            public void onError(Exception e) {}
+                        });
                     }
                     if (sessionManager.isFirebaseDataEnabled()) {
                         OfflineResolveQueue.flushPendingQueue(EmergencyService.this);
@@ -2398,6 +2449,16 @@ public class EmergencyService extends Service implements SensorEventListener {
                 Log.w(TAG, "Polling cycle error: " + t.getMessage());
             }
         }, 200L, 2500L, TimeUnit.MILLISECONDS);
+    }
+
+    private void applyAdminForceStopSos(long sosStoppedAt, String stoppedByAdmin) {
+        if (!isEmergencyMode && !isEmergencyTriggerPending) return;
+        if (sosStoppedAt <= 0L || sosStoppedAt <= lastHandledAdminSosStopAt) return;
+        if (emergencyStartTime > 0L && sosStoppedAt < (emergencyStartTime - 5000L)) {
+            return;
+        }
+        lastHandledAdminSosStopAt = sosStoppedAt;
+        handler.post(() -> stopEmergencyInternal(true, stoppedByAdmin));
     }
 
     private void applyDeviceBanStateFromServer(boolean isBanned, String banReason) {

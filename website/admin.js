@@ -101,17 +101,35 @@
     document.getElementById('kpiTotalDevices').textContent = String(summary.totalDevices || 0);
     document.getElementById('kpiBannedDevices').textContent = (summary.bannedDevices || 0) + ' perangkat diblokir';
 
-    var verName = appUpdate && appUpdate.latestVersionName ? ('v' + appUpdate.latestVersionName) : 'v1.9.11';
+    var verName = appUpdate && appUpdate.latestVersionName ? ('v' + appUpdate.latestVersionName) : 'v1.9.12';
     document.getElementById('kpiActiveUpdate').textContent = verName;
     document.getElementById('kpiUpdateState').textContent = appUpdate && appUpdate.updateEnabled
       ? (appUpdate.forceUpdate ? 'Wajib Update Aktif' : 'Dialog Update Aktif')
       : 'Dialog update nonaktif';
+
+    var tabEmergBtn = document.getElementById('btnTabEmergencies');
+    if (tabEmergBtn) {
+      var activeCount = Number(summary.activeSosCount || 0);
+      tabEmergBtn.textContent = activeCount > 0 ? ('Pantauan SOS (' + activeCount + ' Aktif)') : 'Pantauan SOS';
+    }
+  }
+
+  function getActiveSosCountByDevice() {
+    var map = Object.create(null);
+    var emergencies = (state.data && state.data.emergencies) || [];
+    emergencies.forEach(function (e) {
+      if (e && e.userId && String(e.status || '').toLowerCase() === 'aktif') {
+        map[e.userId] = (map[e.userId] || 0) + 1;
+      }
+    });
+    return map;
   }
 
   function renderDevicesTable() {
     var tbody = document.getElementById('devicesTableBody');
     var q = (document.getElementById('deviceSearchInput').value || '').trim().toLowerCase();
     var devices = (state.data && state.data.devices) || [];
+    var activeSosByDev = getActiveSosCountByDevice();
     var filtered = devices.filter(function (d) {
       if (!q) return true;
       var hay = [d.userName, d.rt, d.rw, d.desa, d.deviceModel, d.deviceId, d.key].join(' ').toLowerCase();
@@ -148,8 +166,13 @@
       tr.appendChild(tdSeen);
 
       var tdStatus = document.createElement('td');
+      var statusPills = createEl('div', 'row-status-pills');
       var badge = createEl('span', d.banned ? 'status-pill status-pill-ban' : 'status-pill status-pill-ok', d.banned ? 'DIBLOKIR' : 'AKTIF');
-      tdStatus.appendChild(badge);
+      statusPills.appendChild(badge);
+      if (activeSosByDev[devId] > 0) {
+        statusPills.appendChild(createEl('span', 'status-pill status-pill-ban', 'SOS AKTIF'));
+      }
+      tdStatus.appendChild(statusPills);
       tr.appendChild(tdStatus);
 
       var tdReason = document.createElement('td');
@@ -166,6 +189,21 @@
 
       var tdActions = document.createElement('td');
       var rowActions = createEl('div', 'row-actions');
+
+      if (activeSosByDev[devId] > 0) {
+        var btnStopSos = createEl('button', 'btn-table-action btn-table-stop-sos', 'Hentikan SOS');
+        btnStopSos.type = 'button';
+        btnStopSos.addEventListener('click', function () {
+          openConfirmAction(
+            'Hentikan SOS Pengguna?',
+            'Sinyal SOS aktif milik "' + (d.userName || devId) + '" akan langsung dihentikan di server dan di HP pengirim.',
+            function () {
+              performAdminAction({ action: 'stop_user_sos', deviceId: devId }, 'Sinyal SOS pengguna berhasil dihentikan');
+            }
+          );
+        });
+        rowActions.appendChild(btnStopSos);
+      }
 
       if (d.banned) {
         var btnUnban = createEl('button', 'btn-table-action btn-table-unban', 'Buka Blokir');
@@ -224,8 +262,8 @@
     var cfg = appUpdate || {};
     document.getElementById('chkUpdateEnabled').checked = Boolean(cfg.updateEnabled);
     document.getElementById('chkForceUpdate').checked = Boolean(cfg.forceUpdate);
-    document.getElementById('inpVersionName').value = cfg.latestVersionName || '1.9.11';
-    document.getElementById('inpVersionCode').value = String(cfg.latestVersionCode || 52);
+    document.getElementById('inpVersionName').value = cfg.latestVersionName || '1.9.12';
+    document.getElementById('inpVersionCode').value = String(cfg.latestVersionCode || 53);
     document.getElementById('inpApkUrl').value = cfg.apkUrl || 'https://siwarna-desa-sawarna.vercel.app/SIWARNA.apk';
     document.getElementById('inpReleasePageUrl').value = cfg.releasePageUrl || 'https://github.com/victus2442-create/siwarna-desa-sawarna/releases/latest';
     document.getElementById('inpReleaseNotes').value = cfg.releaseNotes || '';
@@ -356,11 +394,11 @@
       var actions = createEl('div', 'row-actions');
       if (isAktif && (e.key || e.incidentUid)) {
         var incKey = e.incidentUid || e.key;
-        var btnEnd = createEl('button', 'btn-table-action btn-table-unban', 'Tandai Selesai');
+        var btnEnd = createEl('button', 'btn-table-action btn-table-stop-sos', 'Hentikan SOS');
         btnEnd.type = 'button';
         btnEnd.addEventListener('click', function () {
-          openConfirmAction('Selesaikan Laporan SOS?', 'Tandai laporan SOS milik "' + (e.userName || 'Warga') + '" sudah aman / selesai?', function () {
-            performAdminAction({ action: 'resolve_sos', incidentKey: incKey }, 'Laporan SOS ditandai selesai');
+          openConfirmAction('Hentikan SOS & Selesaikan?', 'Hentikan sinyal SOS milik "' + (e.userName || 'Warga') + '" di server dan di HP pengirim?', function () {
+            performAdminAction({ action: 'resolve_sos', incidentKey: incKey, userId: e.userId || '' }, 'Sinyal SOS dihentikan & ditandai selesai');
           });
         });
         actions.appendChild(btnEnd);
@@ -668,8 +706,8 @@
         showToast('Data rilis GitHub tidak tersedia.', true);
         return;
       }
-      var cleanVer = String(rel.tagName || '').replace(/^v/i, '').trim() || '1.9.11';
-      var currentCode = Number(document.getElementById('inpVersionCode').value || 52);
+      var cleanVer = String(rel.tagName || '').replace(/^v/i, '').trim() || '1.9.12';
+      var currentCode = Number(document.getElementById('inpVersionCode').value || 53);
       var parsedNum = cleanVer.split('.').map(function (n) { return parseInt(n, 10) || 0; });
       if (parsedNum.length >= 3 && parsedNum[0] === 1 && parsedNum[1] === 9) {
         var mappedCode = 41 + parsedNum[2];

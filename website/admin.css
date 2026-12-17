@@ -442,6 +442,19 @@
   gap: 6px;
 }
 
+.row-status-pills {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-table-stop-sos {
+  border-color: light-dark(#d97706, #f59e0b);
+  background: light-dark(rgba(217, 119, 6, 0.14), rgba(245, 158, 11, 0.18));
+  color: light-dark(#92400e, #fbbf24);
+}
+
 .btn-table-action {
   min-height: 36px;
   padding: 6px 11px;

@@ -2151,6 +2151,19 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         });
     }
 
+    @Override
+    public void onEmergencyStoppedByAdmin(String adminName) {
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || !isActivityResumed) return;
+            String who = (adminName != null && !adminName.trim().isEmpty()) ? adminName.trim() : "Admin Desa Sawarna";
+            new MaterialAlertDialogBuilder(MainActivity.this)
+                    .setTitle("SOS Dihentikan Admin")
+                    .setMessage("Sinyal darurat SOS pada perangkat Anda dihentikan oleh " + who + ". Gunakan tombol SOS hanya untuk keadaan darurat yang sebenarnya.")
+                    .setPositiveButton("Mengerti", null)
+                    .show();
+        });
+    }
+
     private void syncDevicePolicyAndUpdateCheck(boolean forceUpdateCheck) {
         if (sessionManager == null) return;
         if (sessionManager.isDeviceBanned()) {

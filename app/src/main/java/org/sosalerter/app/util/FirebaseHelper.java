@@ -72,6 +72,7 @@ public class FirebaseHelper {
 
     public interface DevicePolicyCallback {
         void onPolicyChecked(boolean isBanned, String banReason);
+        default void onSosForceStopped(long sosStoppedAt, String stoppedByAdmin) {}
         default void onError(Exception e) {}
     }
 
@@ -764,15 +765,26 @@ public class FirebaseHelper {
         String rawNode = getJsonString(FIREBASE_BASE_URL + "/users/devices/" + encodedKey + ".json", 4500);
         boolean isBanned = false;
         String reason = "";
+        long sosStoppedAt = 0L;
+        String sosStoppedBy = "";
         if (!rawNode.isEmpty() && rawNode.startsWith("{")) {
             JSONObject obj = new JSONObject(rawNode);
             isBanned = obj.optBoolean("banned", false);
             reason = obj.optString("banReason", "").trim();
+            sosStoppedAt = obj.optLong("sosStoppedAt", 0L);
+            sosStoppedBy = obj.optString("sosStoppedByAdmin", "").trim();
         }
         final boolean finalBanned = isBanned;
         final String finalReason = reason;
+        final long finalSosStoppedAt = sosStoppedAt;
+        final String finalSosStoppedBy = sosStoppedBy;
         if (callback != null) {
-            MAIN_HANDLER.post(() -> callback.onPolicyChecked(finalBanned, finalReason));
+            MAIN_HANDLER.post(() -> {
+                callback.onPolicyChecked(finalBanned, finalReason);
+                if (finalSosStoppedAt > 0L) {
+                    callback.onSosForceStopped(finalSosStoppedAt, finalSosStoppedBy);
+                }
+            });
         }
     }
 
