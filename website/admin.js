@@ -119,7 +119,7 @@
     });
 
     if (!filtered.length) {
-      tbody.replaceChildren(createEmptyRow(6, 'Belum ada perangkat warga terdaftar atau cocok dengan pencarian.'));
+      tbody.replaceChildren(createEmptyRow(7, 'Belum ada perangkat warga terdaftar atau cocok dengan pencarian.'));
       return;
     }
 
@@ -150,10 +150,19 @@
       var tdStatus = document.createElement('td');
       var badge = createEl('span', d.banned ? 'status-pill status-pill-ban' : 'status-pill status-pill-ok', d.banned ? 'DIBLOKIR' : 'AKTIF');
       tdStatus.appendChild(badge);
-      if (d.banned && d.banReason) {
-        tdStatus.appendChild(createEl('div', 'cell-secondary', d.banReason));
-      }
       tr.appendChild(tdStatus);
+
+      var tdReason = document.createElement('td');
+      if (d.banned) {
+        if (d.banReason) {
+          tdReason.appendChild(createEl('span', 'ban-reason-text', d.banReason));
+        } else {
+          tdReason.appendChild(createEl('span', 'cell-secondary', 'Tanpa alasan'));
+        }
+      } else {
+        tdReason.appendChild(createEl('span', 'cell-secondary', '—'));
+      }
+      tr.appendChild(tdReason);
 
       var tdActions = document.createElement('td');
       var rowActions = createEl('div', 'row-actions');

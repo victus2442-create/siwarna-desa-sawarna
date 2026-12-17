@@ -402,6 +402,16 @@
   color: var(--text-secondary);
 }
 
+.ban-reason-text {
+  display: inline-block;
+  max-width: 240px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--panic-soft-fg);
+  overflow-wrap: anywhere;
+}
+
 .row-actions {
   display: flex;
   flex-wrap: wrap;
@@ -438,7 +448,8 @@
   --col-3: "Device ID";
   --col-4: "Aktivitas Terakhir";
   --col-5: "Status";
-  --col-6: "Tindakan";
+  --col-6: "Alasan Blokir";
+  --col-7: "Tindakan";
 }
 
 .table-visitors {
@@ -500,6 +511,7 @@
   .admin-table td:nth-child(4)::before { content: var(--col-4) ": "; font-weight: 700; color: var(--text-muted); }
   .admin-table td:nth-child(5)::before { content: var(--col-5) ": "; font-weight: 700; color: var(--text-muted); }
   .admin-table td:nth-child(6)::before { content: var(--col-6) ": "; font-weight: 700; color: var(--text-muted); }
+  .admin-table td:nth-child(7)::before { content: var(--col-7) ": "; font-weight: 700; color: var(--text-muted); }
 }
 
 /* Update Management Grid */
