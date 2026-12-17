@@ -190,18 +190,29 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
             policyWatchTickCount++;
             FirebaseHelper.fetchDeviceBanStatus(
                     sessionManager.getOrCreateDeviceId(MainActivity.this),
-                    (isBanned, banReason) -> {
-                        if (isFinishing() || isDestroyed() || sessionManager == null) return;
-                        boolean wasBanned = sessionManager.isDeviceBanned();
-                        sessionManager.setDeviceBanned(isBanned, banReason);
-                        if (isBanned) {
-                            if (isBound && emergencyService != null) {
-                                emergencyService.syncServiceState();
+                    new FirebaseHelper.DevicePolicyCallback() {
+                        @Override
+                        public void onPolicyChecked(boolean isBanned, String banReason) {
+                            if (isFinishing() || isDestroyed() || sessionManager == null) return;
+                            boolean wasBanned = sessionManager.isDeviceBanned();
+                            sessionManager.setDeviceBanned(isBanned, banReason);
+                            if (isBanned) {
+                                if (isBound && emergencyService != null) {
+                                    emergencyService.syncServiceState();
+                                }
+                                showBannedDeviceDialog(banReason);
+                            } else if (wasBanned || (activeBanDialog != null && activeBanDialog.isShowing())) {
+                                dismissBannedDeviceDialog();
+                                Toast.makeText(MainActivity.this, "Akses perangkat telah diaktifkan kembali oleh Admin.", Toast.LENGTH_SHORT).show();
                             }
-                            showBannedDeviceDialog(banReason);
-                        } else if (wasBanned || (activeBanDialog != null && activeBanDialog.isShowing())) {
-                            dismissBannedDeviceDialog();
-                            Toast.makeText(MainActivity.this, "Akses perangkat telah diaktifkan kembali oleh Admin.", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onSosForceStopped(long sosStoppedAt, String stoppedByAdmin) {
+                            if (isFinishing() || isDestroyed()) return;
+                            if (isBound && emergencyService != null) {
+                                emergencyService.notifyAdminForceStopFromUi(sosStoppedAt, stoppedByAdmin);
+                            }
                         }
                     }
             );

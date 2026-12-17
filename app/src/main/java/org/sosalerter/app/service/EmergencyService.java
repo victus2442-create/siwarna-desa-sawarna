@@ -113,6 +113,7 @@ public class EmergencyService extends Service implements SensorEventListener {
     private final AtomicLong activeEmergencyToken = new AtomicLong(0);
     private long lastEmergencyStopTime = 0L;
     private volatile long lastHandledAdminSosStopAt = 0L;
+    private volatile long baselineAdminSosStopAt = 0L;
 
     // Configurations
     private volatile boolean isLoudMode = true;
@@ -409,6 +410,7 @@ public class EmergencyService extends Service implements SensorEventListener {
         isCountdownCompleted = instantDispatch;
         countdownTime = instantDispatch ? 0 : SOS_COUNTDOWN_SECONDS;
         emergencyStartTime = System.currentTimeMillis();
+        baselineAdminSosStopAt = lastHandledAdminSosStopAt;
         currentSessionId = -1;
         currentSessionFirebaseKey = "";
         cloudDeliveredForSession = false;
@@ -2425,11 +2427,13 @@ public class EmergencyService extends Service implements SensorEventListener {
                             public void onData(JSONObject item) {
                                 if (item != null && "selesai".equalsIgnoreCase(item.optString("status", ""))) {
                                     String byAdmin = item.optString("resolvedByAdmin", "").trim();
-                                    if (item.optBoolean("stoppedByAdmin", false) || !byAdmin.isEmpty()) {
-                                        applyAdminForceStopSos(
-                                                item.optLong("resolvedAt", System.currentTimeMillis()),
-                                                byAdmin.isEmpty() ? "Admin" : byAdmin
-                                        );
+                                    boolean byAdminFlag = item.optBoolean("stoppedByAdmin", false) || !byAdmin.isEmpty();
+                                    long stoppedTs = item.optLong("resolvedAt", System.currentTimeMillis());
+                                    if (byAdminFlag) {
+                                        lastHandledAdminSosStopAt = Math.max(lastHandledAdminSosStopAt, stoppedTs);
+                                        handler.post(() -> stopEmergencyInternal(true, byAdmin.isEmpty() ? "Admin" : byAdmin));
+                                    } else {
+                                        handler.post(() -> stopEmergencyInternal(false, ""));
                                     }
                                 }
                             }
@@ -2451,10 +2455,23 @@ public class EmergencyService extends Service implements SensorEventListener {
         }, 200L, 2500L, TimeUnit.MILLISECONDS);
     }
 
+    public void notifyAdminForceStopFromUi(long sosStoppedAt, String stoppedByAdmin) {
+        applyAdminForceStopSos(sosStoppedAt, stoppedByAdmin);
+    }
+
     private void applyAdminForceStopSos(long sosStoppedAt, String stoppedByAdmin) {
-        if (!isEmergencyMode && !isEmergencyTriggerPending) return;
-        if (sosStoppedAt <= 0L || sosStoppedAt <= lastHandledAdminSosStopAt) return;
-        if (emergencyStartTime > 0L && sosStoppedAt < (emergencyStartTime - 5000L)) {
+        if (sosStoppedAt <= 0L) return;
+        if (!isEmergencyMode && !isEmergencyTriggerPending) {
+            if (sosStoppedAt > lastHandledAdminSosStopAt) {
+                lastHandledAdminSosStopAt = sosStoppedAt;
+            }
+            return;
+        }
+        if (sosStoppedAt <= lastHandledAdminSosStopAt || sosStoppedAt <= baselineAdminSosStopAt) {
+            return;
+        }
+        if (baselineAdminSosStopAt == 0L && emergencyStartTime > 0L && sosStoppedAt < (emergencyStartTime - 120_000L)) {
+            lastHandledAdminSosStopAt = sosStoppedAt;
             return;
         }
         lastHandledAdminSosStopAt = sosStoppedAt;

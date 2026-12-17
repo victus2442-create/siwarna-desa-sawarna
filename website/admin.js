@@ -101,7 +101,7 @@
     document.getElementById('kpiTotalDevices').textContent = String(summary.totalDevices || 0);
     document.getElementById('kpiBannedDevices').textContent = (summary.bannedDevices || 0) + ' perangkat diblokir';
 
-    var verName = appUpdate && appUpdate.latestVersionName ? ('v' + appUpdate.latestVersionName) : 'v1.9.12';
+    var verName = appUpdate && appUpdate.latestVersionName ? ('v' + appUpdate.latestVersionName) : 'v1.9.13';
     document.getElementById('kpiActiveUpdate').textContent = verName;
     document.getElementById('kpiUpdateState').textContent = appUpdate && appUpdate.updateEnabled
       ? (appUpdate.forceUpdate ? 'Wajib Update Aktif' : 'Dialog Update Aktif')
@@ -262,8 +262,8 @@
     var cfg = appUpdate || {};
     document.getElementById('chkUpdateEnabled').checked = Boolean(cfg.updateEnabled);
     document.getElementById('chkForceUpdate').checked = Boolean(cfg.forceUpdate);
-    document.getElementById('inpVersionName').value = cfg.latestVersionName || '1.9.12';
-    document.getElementById('inpVersionCode').value = String(cfg.latestVersionCode || 53);
+    document.getElementById('inpVersionName').value = cfg.latestVersionName || '1.9.13';
+    document.getElementById('inpVersionCode').value = String(cfg.latestVersionCode || 54);
     document.getElementById('inpApkUrl').value = cfg.apkUrl || 'https://siwarna-desa-sawarna.vercel.app/SIWARNA.apk';
     document.getElementById('inpReleasePageUrl').value = cfg.releasePageUrl || 'https://github.com/victus2442-create/siwarna-desa-sawarna/releases/latest';
     document.getElementById('inpReleaseNotes').value = cfg.releaseNotes || '';
@@ -706,8 +706,8 @@
         showToast('Data rilis GitHub tidak tersedia.', true);
         return;
       }
-      var cleanVer = String(rel.tagName || '').replace(/^v/i, '').trim() || '1.9.12';
-      var currentCode = Number(document.getElementById('inpVersionCode').value || 53);
+      var cleanVer = String(rel.tagName || '').replace(/^v/i, '').trim() || '1.9.13';
+      var currentCode = Number(document.getElementById('inpVersionCode').value || 54);
       var parsedNum = cleanVer.split('.').map(function (n) { return parseInt(n, 10) || 0; });
       if (parsedNum.length >= 3 && parsedNum[0] === 1 && parsedNum[1] === 9) {
         var mappedCode = 41 + parsedNum[2];
