@@ -13,7 +13,9 @@ import android.content.res.Configuration;
 import android.graphics.Typeface;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
 import android.os.IBinder;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.HapticFeedbackConstants;
@@ -172,7 +174,36 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
     private float latestIncomingAcc = 0f;
     private androidx.appcompat.app.AlertDialog activeIncomingAlertDialog;
     private androidx.appcompat.app.AlertDialog activeBanDialog;
+    private String activeBanDialogReason = "";
     private androidx.appcompat.app.AlertDialog activeUpdateDialog;
+    private final Handler policyWatchHandler = new Handler(Looper.getMainLooper());
+    private boolean isPolicyWatchRunning = false;
+    private final Runnable policyWatchRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (!isPolicyWatchRunning || isFinishing() || isDestroyed() || sessionManager == null) {
+                return;
+            }
+            FirebaseHelper.fetchDeviceBanStatus(
+                    sessionManager.getOrCreateDeviceId(MainActivity.this),
+                    (isBanned, banReason) -> {
+                        if (isFinishing() || isDestroyed() || sessionManager == null) return;
+                        boolean wasBanned = sessionManager.isDeviceBanned();
+                        sessionManager.setDeviceBanned(isBanned, banReason);
+                        if (isBanned) {
+                            if (isBound && emergencyService != null) {
+                                emergencyService.syncServiceState();
+                            }
+                            showBannedDeviceDialog(banReason);
+                        } else if (wasBanned || (activeBanDialog != null && activeBanDialog.isShowing())) {
+                            dismissBannedDeviceDialog();
+                            Toast.makeText(MainActivity.this, "Akses perangkat telah diaktifkan kembali oleh Admin.", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+            );
+            policyWatchHandler.postDelayed(this, 3000L);
+        }
+    };
     private long lastSosClickTime = 0L;
     private long lastShortTapHintTime = 0L;
     private boolean isActivityResumed = false;
@@ -199,6 +230,9 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
             isBound = true;
             emergencyService.setListener(MainActivity.this);
             emergencyService.syncServiceState();
+            if (sessionManager != null && sessionManager.isDeviceBanned()) {
+                showBannedDeviceDialog(sessionManager.getDeviceBanReason());
+            }
         }
 
         @Override
@@ -1546,6 +1580,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         }
         SiwarnaWidgetUpdater.updateAllWidgets(this);
         isActivityResumed = true;
+        startForegroundPolicyWatcher();
         if (selectedNavTabId == R.id.nav_sos) {
             playSosButtonSpringPop();
         } else if (selectedNavTabId == R.id.nav_history) {
@@ -1650,6 +1685,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
     @Override
     protected void onPause() {
         isActivityResumed = false;
+        stopForegroundPolicyWatcher();
         SirenSynthesizer.stopPreview();
         if (btnPreviewSiren != null) {
             btnPreviewSiren.setText("Dengar Contoh Sirine");
@@ -2134,6 +2170,17 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         });
     }
 
+    private void startForegroundPolicyWatcher() {
+        policyWatchHandler.removeCallbacks(policyWatchRunnable);
+        isPolicyWatchRunning = true;
+        policyWatchHandler.postDelayed(policyWatchRunnable, 3000L);
+    }
+
+    private void stopForegroundPolicyWatcher() {
+        isPolicyWatchRunning = false;
+        policyWatchHandler.removeCallbacks(policyWatchRunnable);
+    }
+
     private void dismissBannedDeviceDialog() {
         if (activeBanDialog != null && activeBanDialog.isShowing()) {
             try {
@@ -2141,13 +2188,21 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
             } catch (Exception ignored) {}
             activeBanDialog = null;
         }
+        activeBanDialogReason = "";
     }
 
     private void showBannedDeviceDialog(String banReason) {
         if (isFinishing() || isDestroyed()) return;
-        if (activeBanDialog != null && activeBanDialog.isShowing()) return;
-        String cleanReason = (banReason != null && !banReason.trim().isEmpty())
-                ? ("\n\nAlasan dari Admin:\n" + banReason.trim())
+        String cleanReasonText = banReason != null ? banReason.trim() : "";
+        if (activeBanDialog != null && activeBanDialog.isShowing()) {
+            if (cleanReasonText.equals(activeBanDialogReason)) {
+                return;
+            }
+            dismissBannedDeviceDialog();
+        }
+        activeBanDialogReason = cleanReasonText;
+        String cleanReason = !cleanReasonText.isEmpty()
+                ? ("\n\nAlasan dari Admin:\n" + cleanReasonText)
                 : "";
         activeBanDialog = new MaterialAlertDialogBuilder(this)
                 .setTitle("Akses Perangkat Dibatasi")
@@ -2156,6 +2211,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                 .setPositiveButton("Periksa Ulang Status", (dialog, which) -> {
                     dialog.dismiss();
                     activeBanDialog = null;
+                    activeBanDialogReason = "";
                     FirebaseHelper.fetchDeviceBanStatus(
                             sessionManager.getOrCreateDeviceId(MainActivity.this),
                             (isBanned, newReason) -> {
@@ -2171,6 +2227,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                 .setNegativeButton("Keluar", (dialog, which) -> {
                     dialog.dismiss();
                     activeBanDialog = null;
+                    activeBanDialogReason = "";
                     finishAffinity();
                 })
                 .show();
@@ -2758,6 +2815,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
 
     @Override
     protected void onDestroy() {
+        stopForegroundPolicyWatcher();
         stopAllSosAnimators();
         if (activeIncomingAlertDialog != null && activeIncomingAlertDialog.isShowing()) {
             try {

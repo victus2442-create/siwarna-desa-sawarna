@@ -16,7 +16,7 @@
     <img src="https://img.shields.io/badge/Portal%20Web%20%26%20Simulasi-Vercel-dc2626?style=for-the-badge&logo=vercel&logoColor=white" alt="Portal Web & Simulasi">
   </a>
   <a href="https://github.com/victus2442-create/siwarna-desa-sawarna/releases/latest">
-    <img src="https://img.shields.io/badge/Unduh%20APK-v1.9.8%20(Code%2049)-047857?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK SIWARNA">
+    <img src="https://img.shields.io/badge/Unduh%20APK-v1.9.9%20(Code%2050)-047857?style=for-the-badge&logo=android&logoColor=white" alt="Unduh APK SIWARNA">
   </a>
   <img src="https://img.shields.io/badge/Proker-KKN%20Kelompok%2041%20UBHARA%20JAYA-1d4ed8?style=for-the-badge" alt="Proker KKN Kelompok 41 UBHARA JAYA">
   <a href="LICENSE">
@@ -32,7 +32,7 @@
 | :--- | :--- | :--- |
 | **Kode Aplikasi Android** | [`app/`](app/) | Kode sumber Java (`MainActivity`, `FirebaseHelper`, Widget, GPS, Sirene) & layout XML Material 3 |
 | **Portal Web & Admin** | [`website/`](website/) | Portal unduhan, simulasi interaktif 1:1, & [Panel Admin (`/admin`)](https://siwarna-desa-sawarna.vercel.app/admin) |
-| **Rilis & File APK Resmi** | [`Releases v1.9.8`](https://github.com/victus2442-create/siwarna-desa-sawarna/releases/tag/v1.9.8) | Unduh langsung [`SIWARNA-v1.9.8-Resmi.apk`](https://github.com/victus2442-create/siwarna-desa-sawarna/releases/download/v1.9.8/SIWARNA-v1.9.8-Resmi.apk) |
+| **Rilis & File APK Resmi** | [`Releases v1.9.9`](https://github.com/victus2442-create/siwarna-desa-sawarna/releases/tag/v1.9.9) | Unduh langsung [`SIWARNA-v1.9.9-Resmi.apk`](https://github.com/victus2442-create/siwarna-desa-sawarna/releases/download/v1.9.9/SIWARNA-v1.9.9-Resmi.apk) |
 | **Aturan Database Firebase** | [`database.rules.json`](database.rules.json) | Skema & indeks Firebase Realtime Database (`emergencies` per RT/RW & `users`) |
 | **Logo & Foto Tim KKN 41** | [`assets/`](assets/) | Logo SIWARNA, Logo KKN Kelompok 41 UBHARA JAYA, & foto tim di Sawarna |
 | **Konfigurasi Gradle** | [`build.gradle`](build.gradle) / [`settings.gradle`](settings.gradle) | Siap dibuka & di-build langsung di Android Studio |

@@ -671,6 +671,9 @@ public class FirebaseHelper {
         try {
             conn = (HttpURLConnection) new URL(urlStr).openConnection();
             conn.setRequestMethod("GET");
+            conn.setUseCaches(false);
+            conn.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
+            conn.setRequestProperty("Pragma", "no-cache");
             conn.setConnectTimeout(timeoutMs);
             conn.setReadTimeout(timeoutMs);
             int code = conn.getResponseCode();
@@ -758,21 +761,18 @@ public class FirebaseHelper {
 
     private static void readDeviceBanNode(String safeKey, DevicePolicyCallback callback) throws Exception {
         String encodedKey = URLEncoder.encode(safeKey, "UTF-8");
-        String bannedRaw = getJsonString(FIREBASE_BASE_URL + "/users/devices/" + encodedKey + "/banned.json", 4500);
-        boolean isBanned = "true".equalsIgnoreCase(bannedRaw.trim());
+        String rawNode = getJsonString(FIREBASE_BASE_URL + "/users/devices/" + encodedKey + ".json", 4500);
+        boolean isBanned = false;
         String reason = "";
-        if (isBanned) {
-            try {
-                String rawNode = getJsonString(FIREBASE_BASE_URL + "/users/devices/" + encodedKey + ".json", 4500);
-                if (!rawNode.isEmpty() && rawNode.startsWith("{")) {
-                    JSONObject obj = new JSONObject(rawNode);
-                    reason = obj.optString("banReason", "").trim();
-                }
-            } catch (Exception ignored) {}
+        if (!rawNode.isEmpty() && rawNode.startsWith("{")) {
+            JSONObject obj = new JSONObject(rawNode);
+            isBanned = obj.optBoolean("banned", false);
+            reason = obj.optString("banReason", "").trim();
         }
+        final boolean finalBanned = isBanned;
         final String finalReason = reason;
         if (callback != null) {
-            MAIN_HANDLER.post(() -> callback.onPolicyChecked(isBanned, finalReason));
+            MAIN_HANDLER.post(() -> callback.onPolicyChecked(finalBanned, finalReason));
         }
     }
 

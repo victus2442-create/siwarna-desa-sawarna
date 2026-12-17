@@ -676,6 +676,18 @@ public class EmergencyService extends Service implements SensorEventListener {
                 sessionManager.isTriggerVolumeCombo() ||
                 sessionManager.isFirebaseDataEnabled();
 
+        if (sessionManager != null && sessionManager.isDeviceBanned()) {
+            if (isIncomingAlertActive) {
+                handler.post(this::stopIncomingAlert);
+            }
+            if (isEmergencyMode) {
+                handler.post(() -> stopEmergency());
+            }
+            if (listener != null) {
+                listener.onDeviceBanStateChanged(true, sessionManager.getDeviceBanReason());
+            }
+        }
+
         if (isEmergencyMode) {
             // Already running high-priority foreground emergency
             return;
@@ -2367,17 +2379,19 @@ public class EmergencyService extends Service implements SensorEventListener {
         firebasePollingExecutor = Executors.newSingleThreadScheduledExecutor();
         firebasePollingExecutor.scheduleWithFixedDelay(() -> {
             try {
-                if (sessionManager != null && sessionManager.isFirebaseDataEnabled()) {
-                    OfflineResolveQueue.flushPendingQueue(EmergencyService.this);
-                    if (policyCheckTicks.incrementAndGet() >= 10) {
+                if (sessionManager != null) {
+                    if (policyCheckTicks.incrementAndGet() >= 2) {
                         policyCheckTicks.set(0);
                         FirebaseHelper.fetchDeviceBanStatus(
                                 sessionManager.getOrCreateDeviceId(EmergencyService.this),
                                 (isBanned, banReason) -> applyDeviceBanStateFromServer(isBanned, banReason)
                         );
                     }
-                    if (isMonitoring && !isEmergencyMode && !sessionManager.isDeviceBanned()) {
-                        checkIncomingFirebaseEmergencies();
+                    if (sessionManager.isFirebaseDataEnabled()) {
+                        OfflineResolveQueue.flushPendingQueue(EmergencyService.this);
+                        if (isMonitoring && !isEmergencyMode && !sessionManager.isDeviceBanned()) {
+                            checkIncomingFirebaseEmergencies();
+                        }
                     }
                 }
             } catch (Throwable t) {
