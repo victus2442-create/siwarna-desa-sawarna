@@ -5,6 +5,7 @@
   var state = {
     authenticated: false,
     username: '',
+    firebaseAuthEnabled: false,
     data: null,
     pendingBanDeviceId: '',
     pendingAction: null,
@@ -418,6 +419,64 @@
     tbody.replaceChildren(frag);
   }
 
+  function renderAdminsTable() {
+    var tbody = document.getElementById('adminsTableBody');
+    if (!tbody) return;
+    var list = (state.data && state.data.admins) || [];
+    if (!list.length) {
+      tbody.replaceChildren(createEmptyRow(4, 'Belum ada email admin tambahan di allowlist Firebase. Tambahkan akun di formulir samping atau via ADMIN_ALLOWED_EMAILS di Vercel.'));
+      return;
+    }
+
+    var frag = document.createDocumentFragment();
+    list.forEach(function (a) {
+      var tr = document.createElement('tr');
+      var th = document.createElement('th');
+      th.setAttribute('scope', 'row');
+      th.textContent = a.email || a.key || '-';
+      tr.appendChild(th);
+
+      var tdSrc = document.createElement('td');
+      var srcLabel = a.source === 'env' ? 'Vercel Env' : a.source === 'env+rtdb' ? 'Vercel + Firebase' : 'Firebase RTDB';
+      tdSrc.appendChild(createEl('span', a.source === 'env' ? 'status-pill status-pill-ok' : 'status-pill status-pill-neutral', srcLabel));
+      tr.appendChild(tdSrc);
+
+      var tdMeta = document.createElement('td');
+      tdMeta.textContent = a.addedAt ? (a.addedBy + ' • ' + formatDateTime(a.addedAt)) : (a.addedBy || 'Vercel Env');
+      tr.appendChild(tdMeta);
+
+      var tdAct = document.createElement('td');
+      var actions = createEl('div', 'row-actions');
+
+      var btnReset = createEl('button', 'btn-table-action', 'Kirim Reset');
+      btnReset.type = 'button';
+      btnReset.addEventListener('click', function () {
+        performAdminAction({ action: 'send_admin_reset', email: a.email }, 'Tautan reset kata sandi dikirim ke ' + a.email);
+      });
+      actions.appendChild(btnReset);
+
+      if (a.removable && a.email !== state.username) {
+        var btnRemove = createEl('button', 'btn-table-action btn-table-ban', 'Hapus');
+        btnRemove.type = 'button';
+        btnRemove.addEventListener('click', function () {
+          openConfirmAction(
+            'Hapus Akses Admin?',
+            'Email "' + a.email + '" tidak akan bisa lagi masuk ke Panel Admin SIWARNA.',
+            function () {
+              performAdminAction({ action: 'remove_admin', key: a.key, email: a.email }, 'Akses admin untuk ' + a.email + ' dihapus');
+            }
+          );
+        });
+        actions.appendChild(btnRemove);
+      }
+
+      tdAct.appendChild(actions);
+      tr.appendChild(tdAct);
+      frag.appendChild(tr);
+    });
+    tbody.replaceChildren(frag);
+  }
+
   function loadDashboardData(showFeedback) {
     return window.fetch('/api/admin-data', { cache: 'no-store' })
       .then(function (resp) {
@@ -437,6 +496,7 @@
         renderGithubAndUpdateForm(json.appUpdate || {}, json.github || {});
         renderVisitorsTable();
         renderEmergenciesTable();
+        renderAdminsTable();
         if (showFeedback) showToast('Data dashboard berhasil disegarkan.', false);
       })
       .catch(function (err) {
@@ -462,11 +522,12 @@
         if (!json || !json.ok) {
           throw new Error((json && json.error) || 'Gagal menjalankan aksi admin.');
         }
-        showToast(successMsg || 'Berhasil disimpan.', false);
-        return loadDashboardData(false);
+        showToast(json.note || successMsg || 'Berhasil disimpan.', false);
+        return loadDashboardData(false).then(function () { return true; });
       })
       .catch(function (err) {
         showToast((err && err.message) || 'Gagal memproses permintaan.', true);
+        return false;
       });
   }
 
@@ -610,6 +671,7 @@
     var statusEl = document.getElementById('adminLoginStatus');
     var submitBtn = document.getElementById('btnLoginSubmit');
     var togglePwBtn = document.getElementById('btnTogglePassword');
+    var forgotBtn = document.getElementById('btnForgotPassword');
 
     if (togglePwBtn && passInput) {
       togglePwBtn.addEventListener('click', function () {
@@ -620,6 +682,16 @@
       });
     }
 
+    function showLoginStatus(msg, isSuccess) {
+      statusEl.textContent = msg;
+      if (isSuccess) {
+        statusEl.setAttribute('data-tone', 'ok');
+      } else {
+        statusEl.removeAttribute('data-tone');
+      }
+      statusEl.hidden = false;
+    }
+
     function clearFieldError(inputEl) {
       inputEl.removeAttribute('aria-invalid');
       statusEl.hidden = true;
@@ -628,10 +700,43 @@
     passInput.addEventListener('input', function () { clearFieldError(passInput); });
 
     userInput.addEventListener('blur', function () {
-      if (userInput.value && !userInput.checkValidity()) {
+      var val = userInput.value.trim();
+      if (val && state.firebaseAuthEnabled && val.indexOf('@') === -1) {
         userInput.setAttribute('aria-invalid', 'true');
       }
     });
+
+    if (forgotBtn) {
+      forgotBtn.addEventListener('click', function () {
+        var em = userInput.value.trim();
+        if (!em || em.indexOf('@') === -1) {
+          userInput.setAttribute('aria-invalid', 'true');
+          showLoginStatus('Masukkan alamat email admin terlebih dahulu untuk mengirim tautan reset kata sandi.', false);
+          userInput.focus();
+          return;
+        }
+        forgotBtn.disabled = true;
+        window.fetch('/api/admin-reset-password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: em })
+        })
+          .then(function (resp) { return resp.json(); })
+          .then(function (json) {
+            if (!json || !json.ok) {
+              showLoginStatus((json && json.error) || 'Gagal mengirim tautan reset kata sandi.', false);
+              return;
+            }
+            showLoginStatus(json.message || 'Tautan reset kata sandi telah dikirim ke email Anda.', true);
+          })
+          .catch(function () {
+            showLoginStatus('Gagal menghubungi server reset kata sandi.', false);
+          })
+          .finally(function () {
+            forgotBtn.disabled = false;
+          });
+      });
+    }
 
     loginForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
@@ -639,15 +744,19 @@
       var p = passInput.value;
       if (!u) {
         userInput.setAttribute('aria-invalid', 'true');
-        statusEl.textContent = 'Mohon isi username admin.';
-        statusEl.hidden = false;
+        showLoginStatus('Mohon isi email admin.', false);
+        userInput.focus();
+        return;
+      }
+      if (state.firebaseAuthEnabled && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(u)) {
+        userInput.setAttribute('aria-invalid', 'true');
+        showLoginStatus('Masukkan format email admin yang valid.', false);
         userInput.focus();
         return;
       }
       if (!p) {
         passInput.setAttribute('aria-invalid', 'true');
-        statusEl.textContent = 'Mohon isi kata sandi admin.';
-        statusEl.hidden = false;
+        showLoginStatus('Mohon isi kata sandi admin.', false);
         passInput.focus();
         return;
       }
@@ -659,13 +768,12 @@
       window.fetch('/api/admin-login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: u, password: p })
+        body: JSON.stringify({ email: u, username: u, password: p })
       })
         .then(function (resp) { return resp.json(); })
         .then(function (json) {
           if (!json || !json.ok) {
-            statusEl.textContent = (json && json.error) || 'Login gagal.';
-            statusEl.hidden = false;
+            showLoginStatus((json && json.error) || 'Login gagal.', false);
             passInput.focus();
             return;
           }
@@ -674,8 +782,7 @@
           loadDashboardData(false);
         })
         .catch(function () {
-          statusEl.textContent = 'Gagal terhubung ke server login.';
-          statusEl.hidden = false;
+          showLoginStatus('Gagal terhubung ke server login.', false);
         })
         .finally(function () {
           submitBtn.disabled = false;
@@ -749,6 +856,37 @@
         githubTag: 'v' + versionName
       }, 'Konfigurasi pembaruan aplikasi berhasil diterbitkan ke Firebase');
     });
+
+    var addAdminForm = document.getElementById('addAdminForm');
+    if (addAdminForm) {
+      addAdminForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var emailEl = document.getElementById('inpNewAdminEmail');
+        var pwEl = document.getElementById('inpNewAdminPassword');
+        var email = (emailEl.value || '').trim().toLowerCase();
+        var pw = pwEl.value || '';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+          showToast('Masukkan email admin yang valid.', true);
+          emailEl.focus();
+          return;
+        }
+        if (pw && pw.length < 6) {
+          showToast('Kata sandi awal minimal 6 karakter.', true);
+          pwEl.focus();
+          return;
+        }
+        performAdminAction({
+          action: 'add_admin',
+          email: email,
+          initialPassword: pw
+        }, 'Akun admin ' + email + ' berhasil diotorisasi').then(function (ok) {
+          if (ok) {
+            emailEl.value = '';
+            pwEl.value = '';
+          }
+        });
+      });
+    }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
@@ -760,6 +898,13 @@
     window.fetch('/api/admin-session', { cache: 'no-store' })
       .then(function (resp) { return resp.json(); })
       .then(function (json) {
+        state.firebaseAuthEnabled = Boolean(json && json.firebaseAuthEnabled);
+        var hintEl = document.getElementById('usernameHint');
+        if (hintEl) {
+          hintEl.textContent = state.firebaseAuthEnabled
+            ? 'Masuk dengan akun email & kata sandi admin resmi Firebase Authentication.'
+            : 'FIREBASE_WEB_API_KEY belum terpasang di Vercel — sementara masih bisa masuk memakai kredensial server.';
+        }
         if (json && json.authenticated) {
           setAuthScreen(true, json.username);
           loadDashboardData(false);

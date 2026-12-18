@@ -9,6 +9,11 @@ const {
   readJsonBody,
   setNoStoreJsonHeaders
 } = require('./_lib/auth');
+const {
+  hasFirebaseAuthConfigured,
+  isValidEmailFormat,
+  verifyFirebaseAdminSignIn
+} = require('./_lib/firebase-auth');
 
 module.exports = async function handler(req, res) {
   setNoStoreJsonHeaders(res);
@@ -27,30 +32,65 @@ module.exports = async function handler(req, res) {
 
   try {
     const body = await readJsonBody(req);
-    const username = String(body.username || '').trim();
+    const identifier = String(body.email || body.username || '').trim();
     const password = String(body.password || '');
 
-    if (!username || !password) {
-      res.status(400).json({ ok: false, error: 'Username dan kata sandi wajib diisi.' });
+    if (!identifier || !password) {
+      res.status(400).json({ ok: false, error: 'Email admin dan kata sandi wajib diisi.' });
       return;
     }
 
-    if (!process.env.ADMIN_PASSWORD_HASH && !process.env.ADMIN_PASSWORD) {
+    const firebaseReady = hasFirebaseAuthConfigured();
+    const legacyConfigured = Boolean(process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD);
+    const legacyDisabled = String(process.env.DISABLE_LEGACY_ADMIN_LOGIN || '').toLowerCase() === 'true';
+    const looksLikeEmail = identifier.includes('@');
+
+    if (firebaseReady && (looksLikeEmail || legacyDisabled || !legacyConfigured)) {
+      if (!isValidEmailFormat(identifier)) {
+        res.status(400).json({ ok: false, error: 'Masukkan alamat email admin yang valid.' });
+        return;
+      }
+      try {
+        const fbAdmin = await verifyFirebaseAdminSignIn(identifier, password);
+        clearFailedLogins(req);
+        const token = signSessionToken(fbAdmin.email);
+        setSessionCookie(req, res, token);
+        res.status(200).json({ ok: true, username: fbAdmin.email, authMode: 'firebase' });
+        return;
+      } catch (err) {
+        recordFailedLogin(req);
+        res.status(err && err.status ? err.status : 401).json({
+          ok: false,
+          error: (err && err.message) || 'Email atau kata sandi admin salah.'
+        });
+        return;
+      }
+    }
+
+    if (looksLikeEmail && !firebaseReady) {
+      res.status(503).json({
+        ok: false,
+        error: 'Login email Firebase belum aktif karena FIREBASE_WEB_API_KEY belum ditambahkan di Vercel Environment Variables.'
+      });
+      return;
+    }
+
+    if (!legacyConfigured || legacyDisabled) {
       res.status(503).json({ ok: false, error: 'Konfigurasi login admin di server belum diatur.' });
       return;
     }
 
-    if (!verifyAdminCredentials(username, password)) {
+    if (!verifyAdminCredentials(identifier, password)) {
       recordFailedLogin(req);
-      res.status(401).json({ ok: false, error: 'Username atau kata sandi admin salah.' });
+      res.status(401).json({ ok: false, error: 'Username/email atau kata sandi admin salah.' });
       return;
     }
 
     clearFailedLogins(req);
-    const canonicalUser = (process.env.ADMIN_USERNAME || username).trim();
+    const canonicalUser = (process.env.ADMIN_USERNAME || identifier).trim();
     const token = signSessionToken(canonicalUser);
     setSessionCookie(req, res, token);
-    res.status(200).json({ ok: true, username: canonicalUser });
+    res.status(200).json({ ok: true, username: canonicalUser, authMode: 'legacy' });
   } catch (err) {
     res.status(500).json({ ok: false, error: 'Terjadi kesalahan saat proses masuk.' });
   }

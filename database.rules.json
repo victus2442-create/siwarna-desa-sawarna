@@ -27,6 +27,10 @@
         ".read": "auth.token.admin == true || auth.token.role == 'admin'",
         ".write": "auth.token.admin == true || auth.token.role == 'admin'"
       },
+      "admin_allowlist": {
+        ".read": "auth.token.admin == true || auth.token.role == 'admin'",
+        ".write": "auth.token.admin == true || auth.token.role == 'admin'"
+      },
       "visitor_logs": {
         ".read": "auth.token.admin == true || auth.token.role == 'admin'",
         ".write": "auth.token.admin == true || auth.token.role == 'admin'",

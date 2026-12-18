@@ -158,8 +158,35 @@
   margin-block-end: 1rem;
 }
 
+.admin-status-msg[data-tone="ok"] {
+  background: var(--safe-soft-bg);
+  color: var(--safe-soft-fg);
+  border-color: var(--safe-green);
+}
+
 .admin-submit-btn {
   width: 100%;
+}
+
+.admin-forgot-row {
+  margin-block-start: 12px;
+  text-align: center;
+}
+
+.btn-link-reset {
+  background: transparent;
+  border: none;
+  padding: 8px 10px;
+  min-height: 44px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.btn-link-reset:hover {
+  color: var(--text-primary);
 }
 
 /* Dashboard Layout */
@@ -502,6 +529,12 @@
   --col-3: "Waktu";
   --col-4: "Status";
   --col-5: "Tindakan";
+}
+
+.table-admins {
+  --col-2: "Sumber";
+  --col-3: "Ditambahkan";
+  --col-4: "Tindakan";
 }
 
 @container (width < 680px) {

@@ -55,19 +55,20 @@
           <span id="loginHeading" class="visually-hidden">Formulir Login Admin SIWARNA</span>
 
           <div class="admin-field">
-            <label for="adminUsername">Username Admin <span aria-hidden="true">*</span></label>
+            <label for="adminUsername">Email Admin <span aria-hidden="true">*</span></label>
             <input
-              type="text"
+              type="email"
               id="adminUsername"
-              name="username"
+              name="email"
               autocomplete="username"
               autocorrect="off"
               autocapitalize="none"
               spellcheck="false"
               enterkeyhint="next"
+              placeholder="admin@desasawarna.id"
               aria-describedby="usernameHint"
               required>
-            <span id="usernameHint" class="admin-field-hint">Masukkan username pengelola yang dikonfigurasi di server Vercel.</span>
+            <span id="usernameHint" class="admin-field-hint">Masuk menggunakan akun email admin resmi SIWARNA (Firebase Authentication).</span>
           </div>
 
           <div class="admin-field">
@@ -87,6 +88,10 @@
           <div id="adminLoginStatus" class="admin-status-msg" role="status" aria-live="polite" hidden></div>
 
           <button type="submit" id="btnLoginSubmit" class="btn-primary-download admin-submit-btn">Masuk ke Panel Admin</button>
+
+          <div class="admin-forgot-row">
+            <button type="button" id="btnForgotPassword" class="btn-link-reset">Lupa Kata Sandi? Kirim tautan reset via Firebase</button>
+          </div>
         </form>
       </div>
     </section>
@@ -135,6 +140,7 @@
         <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" aria-controls="tabUpdates" id="btnTabUpdates" data-admin-tab="tabUpdates" tabindex="-1">Update Aplikasi (GitHub)</button>
         <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" aria-controls="tabVisitors" id="btnTabVisitors" data-admin-tab="tabVisitors" tabindex="-1">Pengunjung &amp; Unduhan</button>
         <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" aria-controls="tabEmergencies" id="btnTabEmergencies" data-admin-tab="tabEmergencies" tabindex="-1">Pantauan SOS</button>
+        <button type="button" class="admin-tab-btn" role="tab" aria-selected="false" aria-controls="tabAdmins" id="btnTabAdmins" data-admin-tab="tabAdmins" tabindex="-1">Akun Admin</button>
       </div>
 
       <!-- TAB 1: MANAJEMEN PERANGKAT & BAN DEVICE -->
@@ -284,6 +290,55 @@
             </thead>
             <tbody id="emergenciesTableBody"></tbody>
           </table>
+        </div>
+      </section>
+
+      <!-- TAB 5: MANAJEMEN AKUN ADMIN RESMI (FIREBASE AUTH ALLOWLIST) -->
+      <section id="tabAdmins" class="admin-panel" role="tabpanel" aria-labelledby="btnTabAdmins" hidden>
+        <div class="admin-update-grid">
+          <div class="admin-subcard">
+            <h2>Tambah Akun Admin Resmi</h2>
+            <p class="admin-panel-desc">Hanya email yang terdaftar sebagai Admin resmi di sini atau di <code>ADMIN_ALLOWED_EMAILS</code> yang dapat masuk ke panel ini meskipun memiliki akun Firebase.</p>
+
+            <form id="addAdminForm" method="post" action="/api/admin-actions" novalidate>
+              <div class="admin-field">
+                <label for="inpNewAdminEmail">Email Admin Baru <span aria-hidden="true">*</span></label>
+                <input type="email" id="inpNewAdminEmail" name="newAdminEmail" autocomplete="off" spellcheck="false" placeholder="pengurus@desasawarna.id" required>
+              </div>
+
+              <div class="admin-field">
+                <label for="inpNewAdminPassword">Kata Sandi Awal (opsional, min. 6 karakter)</label>
+                <input type="password" id="inpNewAdminPassword" name="newAdminPassword" autocomplete="new-password" minlength="6" aria-describedby="newAdminPwHint">
+                <span id="newAdminPwHint" class="admin-field-hint">Isi untuk langsung membuat akun Firebase Auth baru, atau kosongkan bila akun sudah dibuat di Firebase Console / ingin dikirim link atur sandi via email.</span>
+              </div>
+
+              <button type="submit" id="btnAddAdminSubmit" class="btn-primary-download">Tambah &amp; Izinkan Admin</button>
+            </form>
+          </div>
+
+          <div class="admin-subcard">
+            <div class="admin-panel-head">
+              <div>
+                <h2>Daftar Admin Terotorisasi</h2>
+                <p>Akun di bawah ini diizinkan masuk ke <code>/admin</code> SIWARNA.</p>
+              </div>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="adminsTableCaption" class="table-wrapper">
+              <table class="admin-table table-admins">
+                <caption id="adminsTableCaption" class="visually-hidden">Daftar akun email admin resmi SIWARNA</caption>
+                <thead>
+                  <tr>
+                    <th>Email Admin</th>
+                    <th>Sumber</th>
+                    <th>Ditambahkan</th>
+                    <th>Tindakan</th>
+                  </tr>
+                </thead>
+                <tbody id="adminsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </section>
     </section>

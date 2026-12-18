@@ -1,5 +1,13 @@
 const { sanitizeKey, rtdbGet, rtdbQuery, rtdbPatch, rtdbDelete } = require('./_lib/firebase');
 const { readAuthenticatedAdmin, verifySameOriginPost, readJsonBody, setNoStoreJsonHeaders } = require('./_lib/auth');
+const {
+  hasFirebaseAuthConfigured,
+  normalizeEmail,
+  isValidEmailFormat,
+  authorizeOrCreateAdminUser,
+  removeAuthorizedAdmin,
+  sendAdminPasswordReset
+} = require('./_lib/firebase-auth');
 
 function isAllowedSafeUrl(urlStr) {
   if (!urlStr) return true;
@@ -186,6 +194,63 @@ module.exports = async function handler(req, res) {
       };
       await rtdbPatch('users/app_update', payload);
       res.status(200).json({ ok: true, action, appUpdate: payload });
+      return;
+    }
+
+    if (action === 'add_admin') {
+      try {
+        const created = await authorizeOrCreateAdminUser({
+          email: body.email,
+          initialPassword: body.initialPassword || '',
+          addedBy: adminName
+        });
+        res.status(200).json({ ok: true, action, ...created });
+      } catch (err) {
+        res.status(err && err.status ? err.status : 400).json({
+          ok: false,
+          error: (err && err.message) || 'Gagal menambahkan akun admin.'
+        });
+      }
+      return;
+    }
+
+    if (action === 'remove_admin') {
+      const targetEmail = normalizeEmail(body.email || '');
+      if (targetEmail && targetEmail === normalizeEmail(adminName)) {
+        res.status(400).json({ ok: false, error: 'Tidak dapat menghapus akun admin yang sedang Anda gunakan.' });
+        return;
+      }
+      try {
+        const key = await removeAuthorizedAdmin(body.key || targetEmail);
+        res.status(200).json({ ok: true, action, key });
+      } catch (err) {
+        res.status(err && err.status ? err.status : 400).json({
+          ok: false,
+          error: (err && err.message) || 'Gagal menghapus admin.'
+        });
+      }
+      return;
+    }
+
+    if (action === 'send_admin_reset') {
+      if (!hasFirebaseAuthConfigured()) {
+        res.status(503).json({ ok: false, error: 'FIREBASE_WEB_API_KEY belum dikonfigurasi di Vercel.' });
+        return;
+      }
+      const targetEmail = normalizeEmail(body.email || '');
+      if (!isValidEmailFormat(targetEmail)) {
+        res.status(400).json({ ok: false, error: 'Email admin tidak valid.' });
+        return;
+      }
+      try {
+        await sendAdminPasswordReset(targetEmail);
+        res.status(200).json({ ok: true, action, email: targetEmail });
+      } catch (err) {
+        res.status(err && err.status ? err.status : 400).json({
+          ok: false,
+          error: (err && err.message) || 'Gagal mengirim tautan reset kata sandi.'
+        });
+      }
       return;
     }
 

@@ -1,5 +1,6 @@
 const { rtdbGet, rtdbQuery } = require('./_lib/firebase');
 const { readAuthenticatedAdmin, setNoStoreJsonHeaders } = require('./_lib/auth');
+const { hasFirebaseAuthConfigured, listAuthorizedAdmins } = require('./_lib/firebase-auth');
 
 const GITHUB_RELEASES_API = 'https://api.github.com/repos/victus2442-create/siwarna-desa-sawarna/releases?per_page=5';
 
@@ -60,13 +61,14 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const [siteStats, visitorsRaw, devicesRaw, appUpdateRaw, emergenciesRaw, githubData] = await Promise.all([
+    const [siteStats, visitorsRaw, devicesRaw, appUpdateRaw, emergenciesRaw, githubData, adminsList] = await Promise.all([
       rtdbGet('users/site_stats').catch(() => null),
       rtdbQuery('users/visitor_logs', 'orderBy="lastSeenAt"&limitToLast=80').catch(() => null),
       rtdbGet('users/devices').catch(() => null),
       rtdbGet('users/app_update').catch(() => null),
       rtdbQuery('emergencies', 'orderBy="$key"&limitToLast=50').catch(() => null),
-      fetchGithubReleasesSafe()
+      fetchGithubReleasesSafe(),
+      listAuthorizedAdmins().catch(() => [])
     ]);
 
     const devices = mapObjectEntries(devicesRaw).sort((a, b) => Number(b.lastSeenAt || 0) - Number(a.lastSeenAt || 0));
@@ -102,6 +104,8 @@ module.exports = async function handler(req, res) {
       devices,
       visitors,
       emergencies: emergencies.slice(0, 30),
+      admins: adminsList,
+      firebaseAuthEnabled: hasFirebaseAuthConfigured(),
       appUpdate: appUpdateRaw || {
         updateEnabled: false,
         forceUpdate: false,
