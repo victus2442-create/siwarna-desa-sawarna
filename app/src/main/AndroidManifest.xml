@@ -67,6 +67,10 @@
             android:name=".AboutActivity"
             android:theme="@style/Theme.SosAlerter.About" />
         <activity
+            android:name=".AdminActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".EmergencyMapActivity"
             android:exported="false" />
         <activity

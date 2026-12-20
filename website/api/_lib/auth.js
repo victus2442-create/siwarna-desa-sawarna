@@ -78,14 +78,15 @@ function verifyAdminCredentials(username, password) {
   return userMatches && passMatches;
 }
 
-function signSessionToken(username) {
+function signSessionToken(username, ttlSeconds = SESSION_TTL_SECONDS) {
   const secret = getSessionSecret();
   if (!secret) throw new Error('Server session secret belum dikonfigurasi.');
   const nowSec = Math.floor(Date.now() / 1000);
+  const safeTtl = Math.max(300, Math.min(Number(ttlSeconds) || SESSION_TTL_SECONDS, 30 * 24 * 60 * 60));
   const payload = {
     sub: String(username || 'admin'),
     iat: nowSec,
-    exp: nowSec + SESSION_TTL_SECONDS
+    exp: nowSec + safeTtl
   };
   const encodedPayload = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', secret).update(encodedPayload).digest('base64url');
@@ -113,6 +114,12 @@ function verifySessionToken(token) {
 }
 
 function readAuthenticatedAdmin(req) {
+  const authHeader = String(req.headers.authorization || '').trim();
+  if (authHeader.toLowerCase().startsWith('bearer ')) {
+    const bearerToken = authHeader.slice(7).trim();
+    const verifiedBearer = verifySessionToken(bearerToken);
+    if (verifiedBearer) return verifiedBearer;
+  }
   const cookies = parseCookies(req);
   const token = cookies[getCookieName(req)];
   return verifySessionToken(token);

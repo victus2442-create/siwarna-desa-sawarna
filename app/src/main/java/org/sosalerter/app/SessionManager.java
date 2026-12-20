@@ -46,6 +46,8 @@ public class SessionManager {
     private static final String KEY_DEVICE_BAN_REASON = "deviceBanReason";
     private static final String KEY_LAST_UPDATE_CHECK_MS = "lastUpdateCheckMs";
     private static final String KEY_DISMISSED_UPDATE_CODE = "dismissedUpdateCode";
+    private static final String KEY_ADMIN_BEARER_TOKEN = "adminBearerToken";
+    private static final String KEY_ADMIN_EMAIL = "adminEmail";
 
     private SharedPreferences prefs;
     private SharedPreferences.Editor editor;
@@ -456,5 +458,28 @@ public class SessionManager {
 
     public int getDismissedUpdateVersionCode() {
         return prefs.getInt(KEY_DISMISSED_UPDATE_CODE, 0);
+    }
+
+    public void saveAdminSession(String email, String token) {
+        editor.putString(KEY_ADMIN_EMAIL, email != null ? email.trim() : "");
+        editor.putString(KEY_ADMIN_BEARER_TOKEN, token != null ? token.trim() : "");
+        editor.apply();
+    }
+
+    public String getAdminBearerToken() {
+        return prefs.getString(KEY_ADMIN_BEARER_TOKEN, "");
+    }
+
+    public String getAdminEmail() {
+        return prefs.getString(KEY_ADMIN_EMAIL, "");
+    }
+
+    public boolean isAdminLoggedIn() {
+        return !getAdminBearerToken().isEmpty();
+    }
+
+    public void clearAdminSession() {
+        editor.remove(KEY_ADMIN_BEARER_TOKEN);
+        editor.apply();
     }
 }

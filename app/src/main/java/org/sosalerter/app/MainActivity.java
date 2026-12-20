@@ -339,6 +339,9 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
                 } else if (id == R.id.menu_setup_profil) {
                     startActivity(new Intent(this, SetupActivity.class));
                     return true;
+                } else if (id == R.id.menu_admin_panel) {
+                    startActivity(new Intent(this, AdminActivity.class));
+                    return true;
                 } else if (id == R.id.menu_about) {
                     Intent intent = new Intent(this, AboutActivity.class);
                     startActivity(intent);
@@ -754,6 +757,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         // Mode, Category & Profile badge
         updateModeDisplayUi();
         updateUserProfileBadge();
+        updateAdminShortcutUi();
         updatePanicSubtitleIdle();
         setupCategorySelector();
     }
@@ -765,6 +769,17 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         String rt = sessionManager.getUserRt();
         String rw = sessionManager.getUserRw();
         tvUserProfileBadge.setText(name + " • RT " + rt + "/RW " + rw);
+    }
+
+    private void updateAdminShortcutUi() {
+        TextView tvSub = findViewById(R.id.tvAdminPanelSubtitle);
+        if (tvSub == null || sessionManager == null) return;
+        if (sessionManager.isAdminLoggedIn()) {
+            String em = sessionManager.getAdminEmail();
+            tvSub.setText("Masuk sebagai " + (em.isEmpty() ? "Admin" : em) + " • Ketuk untuk buka kontrol");
+        } else {
+            tvSub.setText("Masuk admin langsung di aplikasi (kelola warga & hentikan SOS)");
+        }
     }
 
     private void updatePanicSubtitleIdle() {
@@ -1306,6 +1321,14 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         // Import Contact Action (tanpa izin READ_CONTACTS penuh; memakai System Contact Picker resmi)
         btnImportContact.setOnClickListener(v -> pickContact());
 
+        // Admin Panel shortcut inside app (no need to open browser)
+        View cardAdminPanel = findViewById(R.id.cardAdminPanel);
+        if (cardAdminPanel != null) {
+            cardAdminPanel.setOnClickListener(v ->
+                    startActivity(new Intent(MainActivity.this, AdminActivity.class)));
+        }
+        updateAdminShortcutUi();
+
         // About SIWARNA button click listener
         View cardAboutApp = findViewById(R.id.cardAboutApp);
         if (cardAboutApp != null) {
@@ -1570,6 +1593,7 @@ public class MainActivity extends AppCompatActivity implements EmergencyService.
         updateBatteryOptimizationUi();
         updateModeDisplayUi();
         updateUserProfileBadge();
+        updateAdminShortcutUi();
         updatePanicSubtitleIdle();
         if (tvTimelineTitle != null) {
             String rwDisp = FirebaseHelper.normalizeTwoDigitCode(sessionManager.getUserRw());
