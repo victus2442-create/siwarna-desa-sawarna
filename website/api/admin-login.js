@@ -1,5 +1,4 @@
 const {
-  verifyAdminCredentials,
   signSessionToken,
   setSessionCookie,
   verifySameOriginPost,
@@ -32,72 +31,45 @@ module.exports = async function handler(req, res) {
 
   try {
     const body = await readJsonBody(req);
-    const identifier = String(body.email || body.username || '').trim();
+    const email = String(body.email || body.username || '').trim();
     const password = String(body.password || '');
 
-    if (!identifier || !password) {
+    if (!email || !password) {
       res.status(400).json({ ok: false, error: 'Email admin dan kata sandi wajib diisi.' });
       return;
     }
 
-    const firebaseReady = hasFirebaseAuthConfigured();
-    const legacyConfigured = Boolean(process.env.ADMIN_PASSWORD_HASH || process.env.ADMIN_PASSWORD);
-    const legacyDisabled = String(process.env.DISABLE_LEGACY_ADMIN_LOGIN || '').toLowerCase() === 'true';
-    const looksLikeEmail = identifier.includes('@');
-
-    const includeToken = Boolean(body.includeToken);
-    const sessionTtl = includeToken ? (7 * 24 * 60 * 60) : undefined;
-
-    if (firebaseReady && (looksLikeEmail || legacyDisabled || !legacyConfigured)) {
-      if (!isValidEmailFormat(identifier)) {
-        res.status(400).json({ ok: false, error: 'Masukkan alamat email admin yang valid.' });
-        return;
-      }
-      try {
-        const fbAdmin = await verifyFirebaseAdminSignIn(identifier, password);
-        clearFailedLogins(req);
-        const token = signSessionToken(fbAdmin.email, sessionTtl);
-        setSessionCookie(req, res, token);
-        const payload = { ok: true, username: fbAdmin.email, authMode: 'firebase' };
-        if (includeToken) payload.token = token;
-        res.status(200).json(payload);
-        return;
-      } catch (err) {
-        recordFailedLogin(req);
-        res.status(err && err.status ? err.status : 401).json({
-          ok: false,
-          error: (err && err.message) || 'Email atau kata sandi admin salah.'
-        });
-        return;
-      }
-    }
-
-    if (looksLikeEmail && !firebaseReady) {
+    if (!hasFirebaseAuthConfigured()) {
       res.status(503).json({
         ok: false,
-        error: 'Login email Firebase belum aktif karena FIREBASE_WEB_API_KEY belum ditambahkan di Vercel Environment Variables.'
+        error: 'Autentikasi Firebase Admin belum dikonfigurasi di server.'
       });
       return;
     }
 
-    if (!legacyConfigured || legacyDisabled) {
-      res.status(503).json({ ok: false, error: 'Konfigurasi login admin di server belum diatur.' });
+    if (!isValidEmailFormat(email)) {
+      res.status(400).json({ ok: false, error: 'Masukkan alamat email admin yang valid.' });
       return;
     }
 
-    if (!verifyAdminCredentials(identifier, password)) {
+    const includeToken = Boolean(body.includeToken);
+    const sessionTtl = includeToken ? (7 * 24 * 60 * 60) : undefined;
+
+    try {
+      const fbAdmin = await verifyFirebaseAdminSignIn(email, password);
+      clearFailedLogins(req);
+      const token = signSessionToken(fbAdmin.email, sessionTtl);
+      setSessionCookie(req, res, token);
+      const payload = { ok: true, username: fbAdmin.email, authMode: 'firebase' };
+      if (includeToken) payload.token = token;
+      res.status(200).json(payload);
+    } catch (err) {
       recordFailedLogin(req);
-      res.status(401).json({ ok: false, error: 'Username/email atau kata sandi admin salah.' });
-      return;
+      res.status(err && err.status ? err.status : 401).json({
+        ok: false,
+        error: (err && err.message) || 'Email atau kata sandi admin salah.'
+      });
     }
-
-    clearFailedLogins(req);
-    const canonicalUser = (process.env.ADMIN_USERNAME || identifier).trim();
-    const token = signSessionToken(canonicalUser, sessionTtl);
-    setSessionCookie(req, res, token);
-    const payload = { ok: true, username: canonicalUser, authMode: 'legacy' };
-    if (includeToken) payload.token = token;
-    res.status(200).json(payload);
   } catch (err) {
     res.status(500).json({ ok: false, error: 'Terjadi kesalahan saat proses masuk.' });
   }

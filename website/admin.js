@@ -701,7 +701,7 @@
 
     userInput.addEventListener('blur', function () {
       var val = userInput.value.trim();
-      if (val && state.firebaseAuthEnabled && val.indexOf('@') === -1) {
+      if (val && val.indexOf('@') === -1) {
         userInput.setAttribute('aria-invalid', 'true');
       }
     });
@@ -748,7 +748,7 @@
         userInput.focus();
         return;
       }
-      if (state.firebaseAuthEnabled && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(u)) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(u)) {
         userInput.setAttribute('aria-invalid', 'true');
         showLoginStatus('Masukkan format email admin yang valid.', false);
         userInput.focus();
@@ -903,7 +903,7 @@
         if (hintEl) {
           hintEl.textContent = state.firebaseAuthEnabled
             ? 'Masuk dengan akun email & kata sandi admin resmi Firebase Authentication.'
-            : 'FIREBASE_WEB_API_KEY belum terpasang di Vercel — sementara masih bisa masuk memakai kredensial server.';
+            : 'Autentikasi Firebase belum siap di server — hubungi administrator.';
         }
         if (json && json.authenticated) {
           setAuthScreen(true, json.username);

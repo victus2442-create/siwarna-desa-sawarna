@@ -8,9 +8,6 @@ const failedAttemptsByIp = new Map();
 function getSessionSecret() {
   const envSecret = process.env.ADMIN_SESSION_SECRET || '';
   if (envSecret.length >= 16) return envSecret;
-  if (process.env.ADMIN_PASSWORD_HASH) {
-    return crypto.createHash('sha256').update(`siwarna-session:${process.env.ADMIN_PASSWORD_HASH}`).digest('hex');
-  }
   return '';
 }
 
@@ -52,31 +49,6 @@ function timingSafeStringEqual(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function verifyPasswordHash(plainPassword, storedHash) {
-  const parts = String(storedHash || '').split('$');
-  if (parts.length !== 3 || parts[0] !== 'scrypt') return false;
-  const [, saltHex, hashHex] = parts;
-  if (!saltHex || !hashHex) return false;
-  const expected = Buffer.from(hashHex, 'hex');
-  const derived = crypto.scryptSync(String(plainPassword || ''), saltHex, expected.length);
-  if (derived.length !== expected.length) return false;
-  return crypto.timingSafeEqual(derived, expected);
-}
-
-function verifyAdminCredentials(username, password) {
-  const expectedUser = (process.env.ADMIN_USERNAME || 'admin').trim();
-  const userMatches = timingSafeStringEqual(String(username || '').trim().toLowerCase(), expectedUser.toLowerCase());
-
-  const hashEnv = process.env.ADMIN_PASSWORD_HASH || '';
-  const plainEnv = process.env.ADMIN_PASSWORD || '';
-  let passMatches = false;
-  if (hashEnv) {
-    passMatches = verifyPasswordHash(password, hashEnv);
-  } else if (plainEnv) {
-    passMatches = timingSafeStringEqual(password, plainEnv);
-  }
-  return userMatches && passMatches;
-}
 
 function signSessionToken(username, ttlSeconds = SESSION_TTL_SECONDS) {
   const secret = getSessionSecret();
@@ -223,7 +195,6 @@ function setNoStoreJsonHeaders(res) {
 }
 
 module.exports = {
-  verifyAdminCredentials,
   signSessionToken,
   readAuthenticatedAdmin,
   setSessionCookie,
