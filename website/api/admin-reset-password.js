@@ -10,6 +10,7 @@ const {
   normalizeEmail,
   isValidEmailFormat,
   isAuthorizedAdminAccount,
+  ensureFirebaseAuthAccountExists,
   sendAdminPasswordReset
 } = require('./_lib/firebase-auth');
 
@@ -47,13 +48,8 @@ module.exports = async function handler(req, res) {
     recordFailedLogin(req);
     const allowed = await isAuthorizedAdminAccount({ email }).catch(() => false);
     if (allowed) {
-      try {
-        await sendAdminPasswordReset(email);
-      } catch (err) {
-        if (!err || !String(err.firebaseCode || '').includes('EMAIL_NOT_FOUND')) {
-          throw err;
-        }
-      }
+      await ensureFirebaseAuthAccountExists(email);
+      await sendAdminPasswordReset(email);
     }
 
     res.status(200).json({

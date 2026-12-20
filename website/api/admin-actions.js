@@ -4,6 +4,8 @@ const {
   hasFirebaseAuthConfigured,
   normalizeEmail,
   isValidEmailFormat,
+  isAuthorizedAdminAccount,
+  ensureFirebaseAuthAccountExists,
   authorizeOrCreateAdminUser,
   removeAuthorizedAdmin,
   sendAdminPasswordReset
@@ -243,8 +245,19 @@ module.exports = async function handler(req, res) {
         return;
       }
       try {
+        const authorized = await isAuthorizedAdminAccount({ email: targetEmail });
+        if (!authorized) {
+          res.status(404).json({ ok: false, error: 'Email tersebut tidak ada di daftar Admin resmi.' });
+          return;
+        }
+        await ensureFirebaseAuthAccountExists(targetEmail);
         await sendAdminPasswordReset(targetEmail);
-        res.status(200).json({ ok: true, action, email: targetEmail });
+        res.status(200).json({
+          ok: true,
+          action,
+          email: targetEmail,
+          note: 'Tautan reset kata sandi dikirim oleh Firebase ke ' + targetEmail + ' (cek Inbox maupun folder Spam).'
+        });
       } catch (err) {
         res.status(err && err.status ? err.status : 400).json({
           ok: false,

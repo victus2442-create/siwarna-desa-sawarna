@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { sanitizeKey, rtdbGet, rtdbPatch, rtdbDelete } = require('./firebase');
 
 const IDENTITY_TOOLKIT_BASE = 'https://identitytoolkit.googleapis.com/v1';
@@ -38,8 +39,8 @@ function mapFirebaseAuthError(codeRaw) {
   if (code.includes('USER_DISABLED')) {
     return 'Akun admin ini dinonaktifkan di Firebase Authentication.';
   }
-  if (code.includes('TOO_MANY_ATTEMPTS_TRY_LATER')) {
-    return 'Terlalu banyak percobaan login di Firebase. Tunggu beberapa saat.';
+  if (code.includes('TOO_MANY_ATTEMPTS_TRY_LATER') || code.includes('RESET_PASSWORD_EXCEED_LIMIT')) {
+    return 'Terlalu banyak percobaan di Firebase. Tunggu beberapa saat lalu coba lagi.';
   }
   if (code.includes('EMAIL_EXISTS')) {
     return 'Email tersebut sudah terdaftar di Firebase Authentication.';
@@ -202,6 +203,24 @@ async function listAuthorizedAdmins() {
   return Array.from(byEmail.values()).sort((a, b) => a.email.localeCompare(b.email));
 }
 
+async function ensureFirebaseAuthAccountExists(email) {
+  const normEmail = normalizeEmail(email);
+  const tempPassword = crypto.randomBytes(18).toString('base64url') + 'A1!';
+  try {
+    await callIdentityToolkit('accounts:signUp', {
+      email: normEmail,
+      password: tempPassword,
+      returnSecureToken: false
+    });
+    return { created: true };
+  } catch (err) {
+    if (err && String(err.firebaseCode || '').includes('EMAIL_EXISTS')) {
+      return { created: false };
+    }
+    throw err;
+  }
+}
+
 async function authorizeOrCreateAdminUser({ email, initialPassword, addedBy }) {
   const normEmail = normalizeEmail(email);
   if (!isValidEmailFormat(normEmail)) {
@@ -237,16 +256,11 @@ async function authorizeOrCreateAdminUser({ email, initialPassword, addedBy }) {
         }
       }
     } else {
-      try {
-        await sendAdminPasswordReset(normEmail);
-        authActionNote = 'Admin diizinkan & email pengaturan sandi dikirim lewat Firebase.';
-      } catch (err) {
-        if (err && String(err.firebaseCode || '').includes('EMAIL_NOT_FOUND')) {
-          authActionNote = 'Email diizinkan di daftar Admin. Tambahkan akun di Firebase Console → Authentication jika belum ada.';
-        } else {
-          authActionNote = 'Email diizinkan di daftar Admin SIWARNA.';
-        }
-      }
+      const { created } = await ensureFirebaseAuthAccountExists(normEmail);
+      await sendAdminPasswordReset(normEmail);
+      authActionNote = created
+        ? 'Akun Firebase dibuat & tautan atur kata sandi dikirim ke email (cek Inbox/Spam).'
+        : 'Admin diizinkan & tautan reset kata sandi dikirim ke email (cek Inbox/Spam).';
     }
   }
 
@@ -277,6 +291,7 @@ module.exports = {
   isValidEmailFormat,
   isAuthorizedAdminAccount,
   verifyFirebaseAdminSignIn,
+  ensureFirebaseAuthAccountExists,
   sendAdminPasswordReset,
   listAuthorizedAdmins,
   authorizeOrCreateAdminUser,
