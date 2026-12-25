@@ -124,5 +124,5 @@ cd siwarna-desa-sawarna
 ## Kredit & Lisensi
 
 - **Pembuat & Penyelenggara Proker:** **KKN Kelompok 41 Universitas Bhayangkara Jakarta Raya (UBHARA JAYA)** — Desa Sawarna, Kec. Bayah, Kab. Lebak, Banten.
-- **Kontributor Repositori:** [@Kevin12up](https://github.com/Kevin12up) / [@victus2442-create](https://github.com/victus2442-create) & Tim KKN Kelompok 41 UBHARA JAYA.
+- **Kontributor Repositori:** [@Kevin12up](https://github.com/Kevin12up) / [@victus2442-create](https://github.com/victus2442-create), [@Ajimukti-Laksono](https://github.com/Ajimukti-Laksono) (Aji Mukti Laksono) & Tim KKN Kelompok 41 UBHARA JAYA.
 - **Lisensi:** Dirilis di bawah lisensi sumber terbuka **GNU General Public License v3.0** ([LICENSE](LICENSE)).
